@@ -168,10 +168,11 @@ router.post("/niche/analyze", async (req, res) => {
     const aiResponse = await openai.chat.completions.create({
       model: "gpt-5.4",
       max_completion_tokens: 8192,
+      response_format: { type: "json_object" },
       messages: [
         {
           role: "system",
-          content: `You are an expert YouTube niche analyst. Given real YouTube data, produce a detailed JSON analysis report. Always respond with valid JSON only, no markdown.`,
+          content: `You are an expert YouTube niche analyst. Given real YouTube data, produce a detailed JSON analysis report. You must respond with a single valid JSON object and nothing else.`,
         },
         {
           role: "user",
@@ -180,28 +181,51 @@ router.post("/niche/analyze", async (req, res) => {
 Real data collected:
 ${JSON.stringify(contextSummary, null, 2)}
 
-Return a JSON object with exactly these fields:
+Respond with exactly this JSON structure (fill in all values based on the real data):
 {
-  "keyword": string,
-  "trendStatus": "growing" | "stable" | "declining",
-  "avgViewsPerVideo": number,
-  "channelCount": { "total": number, "active": number, "dead": number },
-  "avgChannelSize": number,
-  "competitionLevel": "low" | "medium" | "high" | "very high",
-  "videoQualityBar": "low" | "medium" | "high",
-  "thumbnailStandard": string (describe common thumbnail style/pattern),
-  "titlePatterns": string[] (5 common title patterns with examples),
-  "bestVideoLength": string (e.g. "8-12 minutes"),
-  "monetizationPotential": "low" | "medium" | "high" | "very high",
-  "bestFormat": "Shorts" | "Long-form" | "Both",
-  "topSubNiches": string[] (5-8 sub-niches),
-  "videoIdeas": string[] (exactly 10 specific video title ideas),
-  "finalVerdict": string (2-3 sentence summary of the opportunity),
-  "actionPlan": string[] (5-7 actionable steps to succeed in this niche),
+  "keyword": "${keyword}",
+  "trendStatus": "growing",
+  "avgViewsPerVideo": 50000,
+  "channelCount": { "total": 200, "active": 80, "dead": 120 },
+  "avgChannelSize": 15000,
+  "competitionLevel": "medium",
+  "videoQualityBar": "high",
+  "thumbnailStandard": "Bold text overlays with high-contrast backgrounds and close-up faces",
+  "titlePatterns": [
+    "How I [achieved result] in [timeframe]",
+    "The TRUTH about [topic] nobody tells you",
+    "[Number] [topic] tips that actually work",
+    "I tried [thing] for [duration] - here's what happened",
+    "Why [common belief] is WRONG"
+  ],
+  "bestVideoLength": "8-12 minutes",
+  "monetizationPotential": "high",
+  "bestFormat": "Long-form",
+  "topSubNiches": ["sub-niche 1", "sub-niche 2", "sub-niche 3", "sub-niche 4", "sub-niche 5"],
+  "videoIdeas": [
+    "video idea 1",
+    "video idea 2",
+    "video idea 3",
+    "video idea 4",
+    "video idea 5",
+    "video idea 6",
+    "video idea 7",
+    "video idea 8",
+    "video idea 9",
+    "video idea 10"
+  ],
+  "finalVerdict": "Two to three sentence summary of the niche opportunity and whether a new creator should enter it.",
+  "actionPlan": [
+    "Step 1",
+    "Step 2",
+    "Step 3",
+    "Step 4",
+    "Step 5"
+  ],
   "analyzedAt": "${new Date().toISOString()}"
 }
 
-Base your analysis on the real data provided. Be specific and actionable.`,
+Replace all placeholder values with real, specific, actionable analysis based on the data. Keep the exact same JSON keys.`,
         },
       ],
     });
