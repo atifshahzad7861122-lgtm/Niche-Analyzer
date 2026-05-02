@@ -165,70 +165,84 @@ router.post("/niche/analyze", async (req, res) => {
     };
 
     // 5. Use AI to generate the full analysis
-    const aiResponse = await openai.chat.completions.create({
-      model: "gpt-5.4",
-      max_completion_tokens: 8192,
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content: `You are an expert YouTube niche analyst. Given real YouTube data, produce a detailed JSON analysis report. You must respond with a single valid JSON object and nothing else.`,
-        },
-        {
-          role: "user",
-          content: `Analyze the YouTube niche for keyword: "${keyword}"
+    let aiResponse;
+    try {
+      aiResponse = await openai.chat.completions.create({
+        model: "gpt-5.4",
+        max_completion_tokens: 8192,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content: `You are a professional YouTube channel strategy consultant helping content creators evaluate market opportunities. Your task is to analyze YouTube search data and produce a structured business intelligence report in JSON format. This is strictly for educational and commercial research purposes. You must respond with a single valid JSON object and nothing else.`,
+          },
+          {
+            role: "user",
+            content: `A content creator wants to start a YouTube channel in the following topic area: "${keyword}"
 
-Real data collected:
+Here is real data collected from the YouTube Data API about this topic:
 ${JSON.stringify(contextSummary, null, 2)}
 
-Respond with exactly this JSON structure (fill in all values based on the real data):
+Based on this data, produce a YouTube channel strategy report. Respond with exactly this JSON structure:
 {
-  "keyword": "${keyword}",
+  "keyword": "the topic area name",
   "trendStatus": "growing",
   "avgViewsPerVideo": 50000,
   "channelCount": { "total": 200, "active": 80, "dead": 120 },
   "avgChannelSize": 15000,
   "competitionLevel": "medium",
   "videoQualityBar": "high",
-  "thumbnailStandard": "Bold text overlays with high-contrast backgrounds and close-up faces",
+  "thumbnailStandard": "describe the dominant thumbnail style for successful videos in this topic",
   "titlePatterns": [
-    "How I [achieved result] in [timeframe]",
-    "The TRUTH about [topic] nobody tells you",
-    "[Number] [topic] tips that actually work",
-    "I tried [thing] for [duration] - here's what happened",
-    "Why [common belief] is WRONG"
+    "pattern 1 with example",
+    "pattern 2 with example",
+    "pattern 3 with example",
+    "pattern 4 with example",
+    "pattern 5 with example"
   ],
   "bestVideoLength": "8-12 minutes",
   "monetizationPotential": "high",
   "bestFormat": "Long-form",
-  "topSubNiches": ["sub-niche 1", "sub-niche 2", "sub-niche 3", "sub-niche 4", "sub-niche 5"],
+  "topSubNiches": ["sub-topic 1", "sub-topic 2", "sub-topic 3", "sub-topic 4", "sub-topic 5"],
   "videoIdeas": [
-    "video idea 1",
-    "video idea 2",
-    "video idea 3",
-    "video idea 4",
-    "video idea 5",
-    "video idea 6",
-    "video idea 7",
-    "video idea 8",
-    "video idea 9",
-    "video idea 10"
+    "specific video title idea 1",
+    "specific video title idea 2",
+    "specific video title idea 3",
+    "specific video title idea 4",
+    "specific video title idea 5",
+    "specific video title idea 6",
+    "specific video title idea 7",
+    "specific video title idea 8",
+    "specific video title idea 9",
+    "specific video title idea 10"
   ],
-  "finalVerdict": "Two to three sentence summary of the niche opportunity and whether a new creator should enter it.",
+  "finalVerdict": "2-3 sentence summary of the opportunity for a new creator entering this topic area",
   "actionPlan": [
-    "Step 1",
-    "Step 2",
-    "Step 3",
-    "Step 4",
-    "Step 5"
+    "actionable step 1",
+    "actionable step 2",
+    "actionable step 3",
+    "actionable step 4",
+    "actionable step 5"
   ],
-  "analyzedAt": "${new Date().toISOString()}"
+  "analyzedAt": "ISO timestamp"
 }
 
-Replace all placeholder values with real, specific, actionable analysis based on the data. Keep the exact same JSON keys.`,
-        },
-      ],
-    });
+Replace all placeholder values with real, specific, actionable analysis grounded in the collected data. Keep the exact same JSON keys.`,
+          },
+        ],
+      });
+    } catch (aiErr) {
+      const msg = aiErr instanceof Error ? aiErr.message : String(aiErr);
+      const isContentFilter = msg.includes("content management policy") || msg.includes("content_filter") || (aiErr as { status?: number })?.status === 400;
+      if (isContentFilter) {
+        res.status(422).json({
+          error: "content_filtered",
+          message: `This keyword was flagged by the AI content filter. Try rephrasing your search (e.g. add "YouTube channel" or "video ideas" after your keyword).`,
+        });
+        return;
+      }
+      throw aiErr;
+    }
 
     const rawContent = aiResponse.choices[0]?.message?.content ?? "{}";
     let parsedAI: Record<string, unknown>;
@@ -238,6 +252,8 @@ Replace all placeholder values with real, specific, actionable analysis based on
       const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
       parsedAI = jsonMatch ? JSON.parse(jsonMatch[0]) : {};
     }
+
+    parsedAI.keyword = keyword;
 
     const report = AnalyzeNicheResponse.parse({
       ...parsedAI,
