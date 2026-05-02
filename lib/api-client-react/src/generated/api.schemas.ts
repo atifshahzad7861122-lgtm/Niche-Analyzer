@@ -20,6 +20,21 @@ export type NicheReportChannelCount = {
   dead: number;
 };
 
+export interface VideoItem {
+  videoId: string;
+  title: string;
+  channelTitle: string;
+  channelId: string;
+  publishedAt: string;
+  thumbnailUrl: string;
+  viewCount?: number;
+  likeCount?: number;
+  commentCount?: number;
+  duration?: string;
+  description?: string;
+  subscriberCount?: number;
+}
+
 export interface NicheReport {
   keyword: string;
   /** growing / stable / declining */
@@ -44,21 +59,8 @@ export interface NicheReport {
   finalVerdict: string;
   actionPlan: string[];
   analyzedAt: string;
-}
-
-export interface VideoItem {
-  videoId: string;
-  title: string;
-  channelTitle: string;
-  channelId: string;
-  publishedAt: string;
-  thumbnailUrl: string;
-  viewCount?: number;
-  likeCount?: number;
-  commentCount?: number;
-  duration?: string;
-  description?: string;
-  subscriberCount?: number;
+  /** Top performing real YouTube videos in this niche by view count */
+  topVideos: VideoItem[];
 }
 
 export interface RecentVideosResponse {

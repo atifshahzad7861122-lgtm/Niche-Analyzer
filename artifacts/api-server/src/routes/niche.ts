@@ -183,18 +183,30 @@ router.post("/niche/analyze", async (req, res) => {
       return pub > oneYearAgo;
     }).length;
 
-    // Top 15 most-viewed video titles with view counts
-    const topVideoIds = new Set(topItems.slice(0, 15).map((i) => i.id?.videoId).filter(Boolean));
+    // Top 15 most-viewed videos — full data for both AI context and API response
     const topVideosWithStats = topItems.slice(0, 15).map((item) => {
-      const vid = videoDetails.find((v) => v.id === item.id?.videoId);
+      const videoId = item.id?.videoId ?? "";
+      const vid = videoDetails.find((v) => v.id === videoId);
+      const thumb =
+        item.snippet?.thumbnails?.medium?.url ??
+        item.snippet?.thumbnails?.default?.url ??
+        `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
       return {
+        videoId,
         title: item.snippet?.title ?? "",
+        channelTitle: item.snippet?.channelTitle ?? "",
+        channelId: item.snippet?.channelId ?? "",
+        publishedAt: item.snippet?.publishedAt ?? new Date().toISOString(),
+        thumbnailUrl: thumb,
+        viewCount: parseInt(vid?.statistics?.viewCount ?? "0", 10) || undefined,
+        likeCount: parseInt(vid?.statistics?.likeCount ?? "0", 10) || undefined,
+        duration: vid?.contentDetails?.duration,
+        // for AI context only
         views: parseInt(vid?.statistics?.viewCount ?? "0", 10),
-        likes: parseInt(vid?.statistics?.likeCount ?? "0", 10),
         durationMins: parseDurationMinutes(vid?.contentDetails?.duration ?? ""),
         channel: item.snippet?.channelTitle ?? "",
       };
-    }).filter((v) => v.title);
+    }).filter((v) => v.title && v.videoId);
 
     // Recent 20 video titles
     const recentTitles = recentItems.slice(0, 20).map((i) => i.snippet?.title ?? "").filter(Boolean);
@@ -366,6 +378,17 @@ Respond with this exact JSON structure:
       },
       avgChannelSize: parsedAI.avgChannelSize ?? avgSubs,
       analyzedAt: new Date().toISOString(),
+      topVideos: topVideosWithStats.map((v) => ({
+        videoId: v.videoId,
+        title: v.title,
+        channelTitle: v.channelTitle,
+        channelId: v.channelId,
+        publishedAt: v.publishedAt,
+        thumbnailUrl: v.thumbnailUrl,
+        viewCount: v.viewCount,
+        likeCount: v.likeCount,
+        duration: v.duration,
+      })),
     });
 
     res.json(report);

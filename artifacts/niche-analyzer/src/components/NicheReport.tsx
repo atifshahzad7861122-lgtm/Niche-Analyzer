@@ -1,6 +1,6 @@
 import React from "react";
 import type { NicheReport } from "@workspace/api-client-react";
-import { TrendingUp, TrendingDown, Minus, Eye, Users, MonitorPlay, Zap, DollarSign, Target, Lightbulb, CheckCircle2, PlaySquare } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Eye, Users, Zap, DollarSign, Target, Lightbulb, CheckCircle2, ThumbsUp, ExternalLink, Trophy } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -25,6 +25,16 @@ export default function NicheReportView({ report }: { report: NicheReport }) {
     if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
     if (num >= 1000) return (num / 1000).toFixed(1) + "K";
     return num.toString();
+  };
+
+  const formatDuration = (iso: string) => {
+    const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+    if (!m) return iso;
+    const h = parseInt(m[1] ?? "0");
+    const min = parseInt(m[2] ?? "0");
+    const s = parseInt(m[3] ?? "0");
+    if (h > 0) return `${h}:${String(min).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    return `${min}:${String(s).padStart(2, "0")}`;
   };
 
   return (
@@ -228,6 +238,71 @@ export default function NicheReportView({ report }: { report: NicheReport }) {
 
         </div>
       </div>
+
+      {/* Top Performing Videos */}
+      {report.topVideos && report.topVideos.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <Trophy className="h-5 w-5 text-primary" />
+            <h2 className="text-xl font-bold font-mono">Top Performing Videos</h2>
+            <span className="text-xs text-primary font-mono bg-primary/10 px-2 py-1 rounded border border-primary/20">Most Viewed</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {report.topVideos.map((video, idx) => (
+              <a
+                key={video.videoId}
+                href={`https://youtube.com/watch?v=${video.videoId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block bg-card/50 border border-border/50 rounded-xl overflow-hidden hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
+              >
+                {/* Rank badge + thumbnail */}
+                <div className="relative aspect-video bg-muted overflow-hidden">
+                  <img
+                    src={video.thumbnailUrl}
+                    alt={video.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                  <div className="absolute top-2 left-2 bg-black/70 text-primary font-mono text-xs font-bold px-1.5 py-0.5 rounded">
+                    #{idx + 1}
+                  </div>
+                  {video.viewCount && (
+                    <div className="absolute bottom-2 right-2 bg-black/75 text-white text-xs px-2 py-0.5 rounded flex items-center gap-1">
+                      <Eye className="h-3 w-3" />
+                      {formatNumber(video.viewCount)}
+                    </div>
+                  )}
+                  {video.duration && (
+                    <div className="absolute bottom-2 left-2 bg-black/75 text-white text-xs px-1.5 py-0.5 rounded font-mono">
+                      {formatDuration(video.duration)}
+                    </div>
+                  )}
+                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                    <ExternalLink className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
+                  </div>
+                </div>
+
+                {/* Info */}
+                <div className="p-3 space-y-1.5">
+                  <p className="text-sm font-medium text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+                    {video.title}
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs text-muted-foreground truncate max-w-[70%]">{video.channelTitle}</p>
+                    {video.likeCount && video.likeCount > 0 && (
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <ThumbsUp className="h-3 w-3" />
+                        {formatNumber(video.likeCount)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

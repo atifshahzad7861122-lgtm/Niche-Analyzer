@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { NicheReportChannelCount } from "./nicheReportChannelCount";
+import type { VideoItem } from "./videoItem";
 
 export interface NicheReport {
   keyword: string;
@@ -31,4 +32,6 @@ export interface NicheReport {
   finalVerdict: string;
   actionPlan: string[];
   analyzedAt: Date;
+  /** Top performing real YouTube videos in this niche by view count */
+  topVideos: VideoItem[];
 }

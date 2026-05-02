@@ -171,6 +171,11 @@ components:
         analyzedAt:
           type: string
           format: date-time
+        topVideos:
+          type: array
+          description: Top performing real YouTube videos in this niche by view count
+          items:
+            $ref: "#/components/schemas/VideoItem"
       required:
         - keyword
         - trendStatus
@@ -189,6 +194,7 @@ components:
         - finalVerdict
         - actionPlan
         - analyzedAt
+        - topVideos
 
     RecentVideosResponse:
       type: object

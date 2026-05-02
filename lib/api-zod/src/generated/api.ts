@@ -49,6 +49,24 @@ export const AnalyzeNicheResponse = zod.object({
   finalVerdict: zod.string(),
   actionPlan: zod.array(zod.string()),
   analyzedAt: zod.coerce.date(),
+  topVideos: zod
+    .array(
+      zod.object({
+        videoId: zod.string(),
+        title: zod.string(),
+        channelTitle: zod.string(),
+        channelId: zod.string(),
+        publishedAt: zod.coerce.date(),
+        thumbnailUrl: zod.string(),
+        viewCount: zod.number().optional(),
+        likeCount: zod.number().optional(),
+        commentCount: zod.number().optional(),
+        duration: zod.string().optional(),
+        description: zod.string().optional(),
+        subscriberCount: zod.number().optional(),
+      }),
+    )
+    .describe("Top performing real YouTube videos in this niche by view count"),
 });
 
 /**
