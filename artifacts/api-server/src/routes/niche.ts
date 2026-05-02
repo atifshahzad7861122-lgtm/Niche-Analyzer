@@ -59,6 +59,20 @@ interface YtChannelItem {
   snippet?: { publishedAt?: string };
 }
 
+// Parse ISO 8601 duration (PT1H2M3S) into total minutes
+function parseDurationMinutes(iso: string): number {
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return 0;
+  return (parseInt(m[1] ?? "0") * 60) + parseInt(m[2] ?? "0") + Math.round(parseInt(m[3] ?? "0") / 60);
+}
+
+// Compute percentile from a sorted array
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const idx = Math.floor((p / 100) * (sorted.length - 1));
+  return sorted[idx];
+}
+
 router.post("/niche/analyze", async (req, res) => {
   try {
     const body = AnalyzeNicheBody.parse(req.body);
@@ -69,99 +83,183 @@ router.post("/niche/analyze", async (req, res) => {
       return;
     }
 
-    // 1. Search for recent videos
-    const searchData = await ytFetch("/search", {
-      part: "snippet",
-      q: keyword,
-      type: "video",
-      order: "date",
-      maxResults: 50,
-      relevanceLanguage: "en",
-    });
+    // 1. Parallel: search by date, viewCount, relevance + channel search
+    const [recentSearch, topSearch, relevantSearch, channelSearch] = await Promise.all([
+      ytFetch("/search", { part: "snippet", q: keyword, type: "video", order: "date", maxResults: 50, relevanceLanguage: "en" }),
+      ytFetch("/search", { part: "snippet", q: keyword, type: "video", order: "viewCount", maxResults: 50, relevanceLanguage: "en" }),
+      ytFetch("/search", { part: "snippet", q: keyword, type: "video", order: "relevance", maxResults: 50, relevanceLanguage: "en" }),
+      ytFetch("/search", { part: "snippet", q: keyword, type: "channel", maxResults: 50 }),
+    ]);
 
-    const searchItems = (searchData.items as YtSearchItem[]) ?? [];
-    const videoIds = searchItems
-      .map((i) => i.id?.videoId)
-      .filter(Boolean)
-      .join(",");
+    const recentItems = (recentSearch.items as YtSearchItem[]) ?? [];
+    const topItems = (topSearch.items as YtSearchItem[]) ?? [];
+    const relevantItems = (relevantSearch.items as YtSearchItem[]) ?? [];
+    const channelSearchItems = (channelSearch.items as YtSearchItem[]) ?? [];
 
-    // 2. Get video stats
-    let videoDetails: YtVideoItem[] = [];
-    if (videoIds) {
-      const videosData = await ytFetch("/videos", {
-        part: "statistics,contentDetails",
-        id: videoIds,
-      });
-      videoDetails = (videosData.items as YtVideoItem[]) ?? [];
+    // Deduplicate video IDs across all three searches
+    const allVideoIds = [...new Set([
+      ...recentItems.map((i) => i.id?.videoId),
+      ...topItems.map((i) => i.id?.videoId),
+      ...relevantItems.map((i) => i.id?.videoId),
+    ].filter(Boolean) as string[])];
+
+    const channelIds = [...new Set(
+      channelSearchItems.map((i) => i.id?.channelId).filter(Boolean) as string[]
+    )];
+
+    // 2. Parallel: fetch video stats and channel stats
+    const videoChunks: string[] = [];
+    for (let i = 0; i < allVideoIds.length; i += 50) {
+      videoChunks.push(allVideoIds.slice(i, i + 50).join(","));
     }
 
-    // 3. Search for channels in this niche
-    const channelSearchData = await ytFetch("/search", {
-      part: "snippet",
-      q: keyword,
-      type: "channel",
-      maxResults: 50,
-    });
-    const channelIds = ((channelSearchData.items as YtSearchItem[]) ?? [])
-      .map((i) => i.id?.channelId)
-      .filter(Boolean)
-      .join(",");
+    const [videoResults, channelResult] = await Promise.all([
+      Promise.all(videoChunks.map((ids) =>
+        ytFetch("/videos", { part: "statistics,contentDetails", id: ids })
+      )),
+      channelIds.length > 0
+        ? ytFetch("/channels", { part: "statistics,snippet", id: channelIds.join(",") })
+        : Promise.resolve({ items: [] }),
+    ]);
 
-    let channelDetails: YtChannelItem[] = [];
-    if (channelIds) {
-      const channelsData = await ytFetch("/channels", {
-        part: "statistics,snippet",
-        id: channelIds,
-      });
-      channelDetails = (channelsData.items as YtChannelItem[]) ?? [];
-    }
+    const videoDetails: YtVideoItem[] = videoResults.flatMap((r) => (r.items as YtVideoItem[]) ?? []);
+    const channelDetails: YtChannelItem[] = (channelResult.items as YtChannelItem[]) ?? [];
 
-    // 4. Build context for AI analysis
+    // 3. Compute rich statistics
     const viewCounts = videoDetails
       .map((v) => parseInt(v.statistics?.viewCount ?? "0", 10))
-      .filter((n) => n > 0);
-    const avgViews =
-      viewCounts.length > 0
-        ? Math.round(viewCounts.reduce((a, b) => a + b, 0) / viewCounts.length)
-        : 0;
+      .filter((n) => n > 0)
+      .sort((a, b) => a - b);
+
+    void videoDetails
+      .map((v) => parseInt(v.statistics?.likeCount ?? "0", 10));
+
+    const engagementRates = videoDetails
+      .map((v) => {
+        const views = parseInt(v.statistics?.viewCount ?? "0", 10);
+        const likes = parseInt(v.statistics?.likeCount ?? "0", 10);
+        return views > 0 ? Math.round((likes / views) * 1000) / 10 : 0;
+      })
+      .filter((r) => r > 0);
+
+    const durationsMinutes = videoDetails
+      .map((v) => parseDurationMinutes(v.contentDetails?.duration ?? ""))
+      .filter((d) => d > 0)
+      .sort((a, b) => a - b);
 
     const subscriberCounts = channelDetails
       .map((c) => parseInt(c.statistics?.subscriberCount ?? "0", 10))
-      .filter((n) => n > 0);
-    const avgSubs =
-      subscriberCounts.length > 0
-        ? Math.round(subscriberCounts.reduce((a, b) => a + b, 0) / subscriberCounts.length)
-        : 0;
+      .filter((n) => n > 0)
+      .sort((a, b) => a - b);
+
+    const avgViews = viewCounts.length > 0
+      ? Math.round(viewCounts.reduce((a, b) => a + b, 0) / viewCounts.length) : 0;
+    const avgSubs = subscriberCounts.length > 0
+      ? Math.round(subscriberCounts.reduce((a, b) => a + b, 0) / subscriberCounts.length) : 0;
+    const avgEngagement = engagementRates.length > 0
+      ? Math.round(engagementRates.reduce((a, b) => a + b, 0) / engagementRates.length * 10) / 10 : 0;
+    const avgDuration = durationsMinutes.length > 0
+      ? Math.round(durationsMinutes.reduce((a, b) => a + b, 0) / durationsMinutes.length) : 0;
 
     const totalChannels = channelDetails.length;
     const now = Date.now();
     const oneYearAgo = now - 365 * 24 * 60 * 60 * 1000;
-    const activeChannels = channelDetails.filter((c) => {
-      const published = new Date(c.snippet?.publishedAt ?? "").getTime();
-      return published > oneYearAgo || parseInt(c.statistics?.videoCount ?? "0", 10) > 10;
+    const sixMonthsAgo = now - 180 * 24 * 60 * 60 * 1000;
+
+    const activeChannels = channelDetails.filter((c) =>
+      parseInt(c.statistics?.videoCount ?? "0", 10) > 10
+    ).length;
+
+    // Estimate upload frequency: count recent videos uploaded in last 30 days
+    const thirtyDaysAgo = now - 30 * 24 * 60 * 60 * 1000;
+    const recentUploadCount = recentItems.filter((i) => {
+      const pub = new Date(i.snippet?.publishedAt ?? "").getTime();
+      return pub > thirtyDaysAgo;
     }).length;
 
-    const videoTitles = searchItems
-      .slice(0, 20)
-      .map((i) => i.snippet?.title ?? "")
-      .filter(Boolean);
+    // New channels (< 1 year old)
+    const newChannels = channelDetails.filter((c) => {
+      const pub = new Date(c.snippet?.publishedAt ?? "").getTime();
+      return pub > oneYearAgo;
+    }).length;
 
-    const durations = videoDetails
-      .map((v) => v.contentDetails?.duration ?? "")
-      .filter(Boolean);
+    // Top 15 most-viewed video titles with view counts
+    const topVideoIds = new Set(topItems.slice(0, 15).map((i) => i.id?.videoId).filter(Boolean));
+    const topVideosWithStats = topItems.slice(0, 15).map((item) => {
+      const vid = videoDetails.find((v) => v.id === item.id?.videoId);
+      return {
+        title: item.snippet?.title ?? "",
+        views: parseInt(vid?.statistics?.viewCount ?? "0", 10),
+        likes: parseInt(vid?.statistics?.likeCount ?? "0", 10),
+        durationMins: parseDurationMinutes(vid?.contentDetails?.duration ?? ""),
+        channel: item.snippet?.channelTitle ?? "",
+      };
+    }).filter((v) => v.title);
+
+    // Recent 20 video titles
+    const recentTitles = recentItems.slice(0, 20).map((i) => i.snippet?.title ?? "").filter(Boolean);
+
+    // Duration distribution
+    const shortForm = durationsMinutes.filter((d) => d <= 1).length;
+    const mediumShort = durationsMinutes.filter((d) => d > 1 && d <= 5).length;
+    const medium = durationsMinutes.filter((d) => d > 5 && d <= 15).length;
+    const long = durationsMinutes.filter((d) => d > 15).length;
+
+    // Channel size tiers
+    const micro = subscriberCounts.filter((s) => s < 10000).length;
+    const small = subscriberCounts.filter((s) => s >= 10000 && s < 100000).length;
+    const medium2 = subscriberCounts.filter((s) => s >= 100000 && s < 1000000).length;
+    const large = subscriberCounts.filter((s) => s >= 1000000).length;
 
     const contextSummary = {
       keyword,
-      totalChannels,
-      activeChannels,
-      avgViews,
-      avgSubscribers: avgSubs,
-      recentTitles: videoTitles,
-      durations: durations.slice(0, 10),
-      topChannels: channelDetails.slice(0, 5).map((c) => ({
-        subs: c.statistics?.subscriberCount,
-        videos: c.statistics?.videoCount,
-      })),
+      dataQuality: {
+        totalVideosAnalyzed: videoDetails.length,
+        totalChannelsAnalyzed: channelDetails.length,
+        searchesPerformed: ["recent", "most-viewed", "relevant"],
+      },
+      videoMetrics: {
+        totalVideosFound: allVideoIds.length,
+        avgViewsPerVideo: avgViews,
+        medianViews: percentile(viewCounts, 50),
+        topQuartileViews: percentile(viewCounts, 75),
+        top10PercentViews: percentile(viewCounts, 90),
+        maxViews: viewCounts[viewCounts.length - 1] ?? 0,
+        avgEngagementRatePct: avgEngagement,
+        uploadsLast30Days: recentUploadCount,
+      },
+      durationAnalysis: {
+        avgDurationMinutes: avgDuration,
+        medianDurationMinutes: percentile(durationsMinutes, 50),
+        distribution: {
+          "shorts_under1min": shortForm,
+          "1to5min": mediumShort,
+          "5to15min": medium,
+          "over15min": long,
+        },
+        dominantLength: avgDuration <= 1 ? "Shorts" : avgDuration <= 5 ? "1–5 min" : avgDuration <= 15 ? "5–15 min" : "15+ min",
+      },
+      channelLandscape: {
+        totalChannels,
+        activeChannels,
+        newChannelsLastYear: newChannels,
+        avgSubscribers: avgSubs,
+        medianSubscribers: percentile(subscriberCounts, 50),
+        channelSizeTiers: { micro_under10k: micro, small_10k_100k: small, medium_100k_1M: medium2, large_over1M: large },
+        topChannels: channelDetails
+          .sort((a, b) => parseInt(b.statistics?.subscriberCount ?? "0") - parseInt(a.statistics?.subscriberCount ?? "0"))
+          .slice(0, 8)
+          .map((c) => ({
+            subs: parseInt(c.statistics?.subscriberCount ?? "0"),
+            totalViews: parseInt(c.statistics?.viewCount ?? "0"),
+            videoCount: parseInt(c.statistics?.videoCount ?? "0"),
+            ageMonths: Math.round((now - new Date(c.snippet?.publishedAt ?? "").getTime()) / (30 * 24 * 60 * 60 * 1000)),
+          })),
+      },
+      contentAnalysis: {
+        topPerformingVideos: topVideosWithStats,
+        recentVideoTitles: recentTitles,
+      },
     };
 
     // 5. Use AI to generate the full analysis
@@ -174,60 +272,63 @@ router.post("/niche/analyze", async (req, res) => {
         messages: [
           {
             role: "system",
-            content: `You are a professional YouTube channel strategy consultant helping content creators evaluate market opportunities. Your task is to analyze YouTube search data and produce a structured business intelligence report in JSON format. This is strictly for educational and commercial research purposes. You must respond with a single valid JSON object and nothing else.`,
+            content: `You are a senior YouTube channel strategy analyst with deep expertise in content market research, audience psychology, and monetization strategy. You have analyzed thousands of YouTube niches and know exactly what separates successful creators from those who struggle.
+
+Your task: analyze real YouTube API data and produce a deeply insightful, specific, and actionable channel strategy report. Every insight must be grounded in the actual numbers provided — never be generic. This report is for educational and commercial research purposes.
+
+Rules:
+- Reference actual view counts, engagement rates, and channel sizes from the data when making claims
+- Video ideas must be specific titles a creator could film today, not generic descriptions
+- Title patterns must reflect real patterns seen in the provided video titles list
+- Thumbnail analysis must be specific to this niche's visual conventions
+- Action plan steps must be ordered by priority and include specific tactics
+- Respond with a single valid JSON object only`,
           },
           {
             role: "user",
-            content: `A content creator wants to start a YouTube channel in the following topic area: "${keyword}"
+            content: `Analyze this YouTube niche for a content creator: "${keyword}"
 
-Here is real data collected from the YouTube Data API about this topic:
+=== REAL DATA FROM YOUTUBE API ===
 ${JSON.stringify(contextSummary, null, 2)}
 
-Based on this data, produce a YouTube channel strategy report. Respond with exactly this JSON structure:
+=== ANALYSIS INSTRUCTIONS ===
+
+Using the data above, fill in every field with specific, data-driven insights:
+
+- trendStatus: "growing" | "stable" | "declining" — base this on uploadsLast30Days, newChannelsLastYear, and view velocity of top videos
+- avgViewsPerVideo: use the avgViewsPerVideo from videoMetrics; adjust if outliers skew it
+- competitionLevel: "low" | "medium" | "high" | "very high" — consider totalChannels, channelSizeTiers, and top channel sizes
+- videoQualityBar: "low" | "medium" | "high" — judge from engagement rates and the top performing video data
+- thumbnailStandard: be VERY specific — mention colors, composition, face/no-face, text style, emotional tone used in this niche
+- titlePatterns: extract 5 REAL patterns from the recentVideoTitles and topPerformingVideos data — show an example for each
+- bestVideoLength: derive from durationAnalysis — be specific e.g. "10–14 minutes"
+- monetizationPotential: "low" | "medium" | "high" | "very high" — factor in advertiser demand for this topic, CPM category, and audience spending power
+- bestFormat: "Shorts" | "Long-form" | "Both" — derive from durationAnalysis distribution
+- topSubNiches: 6–8 specific sub-niches a creator could own, derived from the video titles and channel names
+- videoIdeas: 10 READY-TO-FILM video titles that would perform well — inspired by top performing videos but original. Must be specific and clickable.
+- finalVerdict: 3 sentences — opportunity size, key challenge, who should enter this niche
+- actionPlan: 6 concrete, prioritized steps tailored to THIS niche (mention specific content types, posting cadence, monetization path)
+
+Respond with this exact JSON structure:
 {
-  "keyword": "the topic area name",
+  "keyword": "${keyword}",
   "trendStatus": "growing",
-  "avgViewsPerVideo": 50000,
-  "channelCount": { "total": 200, "active": 80, "dead": 120 },
-  "avgChannelSize": 15000,
+  "avgViewsPerVideo": 0,
+  "channelCount": { "total": 0, "active": 0, "dead": 0 },
+  "avgChannelSize": 0,
   "competitionLevel": "medium",
   "videoQualityBar": "high",
-  "thumbnailStandard": "describe the dominant thumbnail style for successful videos in this topic",
-  "titlePatterns": [
-    "pattern 1 with example",
-    "pattern 2 with example",
-    "pattern 3 with example",
-    "pattern 4 with example",
-    "pattern 5 with example"
-  ],
-  "bestVideoLength": "8-12 minutes",
+  "thumbnailStandard": "",
+  "titlePatterns": ["", "", "", "", ""],
+  "bestVideoLength": "",
   "monetizationPotential": "high",
   "bestFormat": "Long-form",
-  "topSubNiches": ["sub-topic 1", "sub-topic 2", "sub-topic 3", "sub-topic 4", "sub-topic 5"],
-  "videoIdeas": [
-    "specific video title idea 1",
-    "specific video title idea 2",
-    "specific video title idea 3",
-    "specific video title idea 4",
-    "specific video title idea 5",
-    "specific video title idea 6",
-    "specific video title idea 7",
-    "specific video title idea 8",
-    "specific video title idea 9",
-    "specific video title idea 10"
-  ],
-  "finalVerdict": "2-3 sentence summary of the opportunity for a new creator entering this topic area",
-  "actionPlan": [
-    "actionable step 1",
-    "actionable step 2",
-    "actionable step 3",
-    "actionable step 4",
-    "actionable step 5"
-  ],
-  "analyzedAt": "ISO timestamp"
-}
-
-Replace all placeholder values with real, specific, actionable analysis grounded in the collected data. Keep the exact same JSON keys.`,
+  "topSubNiches": ["", "", "", "", "", ""],
+  "videoIdeas": ["", "", "", "", "", "", "", "", "", ""],
+  "finalVerdict": "",
+  "actionPlan": ["", "", "", "", "", ""],
+  "analyzedAt": "${new Date().toISOString()}"
+}`,
           },
         ],
       });
