@@ -6,4 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analyzeNicheBody";
+export * from "./errorResponse";
+export * from "./getRecentVideosParams";
 export * from "./healthStatus";
+export * from "./nicheReport";
+export * from "./nicheReportChannelCount";
+export * from "./recentVideosResponse";
+export * from "./videoItem";

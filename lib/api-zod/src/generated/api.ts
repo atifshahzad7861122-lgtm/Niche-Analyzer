@@ -14,3 +14,73 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Fetches YouTube data and uses AI to generate a full niche analysis report
+ * @summary Analyze a YouTube niche
+ */
+export const AnalyzeNicheBody = zod.object({
+  keyword: zod.string().describe("The niche or topic keyword to analyze"),
+});
+
+export const analyzeNicheResponseVideoIdeasMin = 10;
+
+export const AnalyzeNicheResponse = zod.object({
+  keyword: zod.string(),
+  trendStatus: zod.string().describe("growing \/ stable \/ declining"),
+  avgViewsPerVideo: zod.number(),
+  channelCount: zod.object({
+    total: zod.number(),
+    active: zod.number(),
+    dead: zod.number(),
+  }),
+  avgChannelSize: zod.number(),
+  competitionLevel: zod.string().describe("low \/ medium \/ high \/ very high"),
+  videoQualityBar: zod.string().describe("low \/ medium \/ high"),
+  thumbnailStandard: zod.string(),
+  titlePatterns: zod.array(zod.string()),
+  bestVideoLength: zod.string(),
+  monetizationPotential: zod
+    .string()
+    .describe("low \/ medium \/ high \/ very high"),
+  bestFormat: zod.string().describe("Shorts \/ Long-form \/ Both"),
+  topSubNiches: zod.array(zod.string()),
+  videoIdeas: zod.array(zod.string()).min(analyzeNicheResponseVideoIdeasMin),
+  finalVerdict: zod.string(),
+  actionPlan: zod.array(zod.string()),
+  analyzedAt: zod.coerce.date(),
+});
+
+/**
+ * Fetches recently uploaded videos from YouTube for a given search keyword
+ * @summary Get recent videos for a niche keyword
+ */
+export const getRecentVideosQueryMaxResultsDefault = 20;
+
+export const GetRecentVideosQueryParams = zod.object({
+  keyword: zod.coerce.string().describe("Search keyword \/ niche topic"),
+  maxResults: zod.coerce
+    .number()
+    .default(getRecentVideosQueryMaxResultsDefault)
+    .describe("Maximum number of videos to return"),
+});
+
+export const GetRecentVideosResponse = zod.object({
+  keyword: zod.string(),
+  videos: zod.array(
+    zod.object({
+      videoId: zod.string(),
+      title: zod.string(),
+      channelTitle: zod.string(),
+      channelId: zod.string(),
+      publishedAt: zod.coerce.date(),
+      thumbnailUrl: zod.string(),
+      viewCount: zod.number().optional(),
+      likeCount: zod.number().optional(),
+      commentCount: zod.number().optional(),
+      duration: zod.string().optional(),
+      description: zod.string().optional(),
+      subscriberCount: zod.number().optional(),
+    }),
+  ),
+});

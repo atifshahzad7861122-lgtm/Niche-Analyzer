@@ -1,6 +1,5 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
   description: API specification
@@ -10,6 +9,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: niche
+    description: YouTube niche analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +25,73 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /niche/analyze:
+    post:
+      operationId: analyzeNiche
+      tags: [niche]
+      summary: Analyze a YouTube niche
+      description: Fetches YouTube data and uses AI to generate a full niche analysis report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeNicheBody"
+      responses:
+        "200":
+          description: Full niche analysis report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NicheReport"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /niche/recent-videos:
+    get:
+      operationId: getRecentVideos
+      tags: [niche]
+      summary: Get recent videos for a niche keyword
+      description: Fetches recently uploaded videos from YouTube for a given search keyword
+      parameters:
+        - name: keyword
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Search keyword / niche topic
+        - name: maxResults
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+          description: Maximum number of videos to return
+      responses:
+        "200":
+          description: List of recent videos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecentVideosResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +102,150 @@ components:
       required:
         - status
 
+    AnalyzeNicheBody:
+      type: object
+      properties:
+        keyword:
+          type: string
+          description: The niche or topic keyword to analyze
+      required:
+        - keyword
+
+    NicheReport:
+      type: object
+      properties:
+        keyword:
+          type: string
+        trendStatus:
+          type: string
+          description: "growing / stable / declining"
+        avgViewsPerVideo:
+          type: number
+        channelCount:
+          type: object
+          properties:
+            total:
+              type: integer
+            active:
+              type: integer
+            dead:
+              type: integer
+          required: [total, active, dead]
+        avgChannelSize:
+          type: number
+        competitionLevel:
+          type: string
+          description: "low / medium / high / very high"
+        videoQualityBar:
+          type: string
+          description: "low / medium / high"
+        thumbnailStandard:
+          type: string
+        titlePatterns:
+          type: array
+          items:
+            type: string
+        bestVideoLength:
+          type: string
+        monetizationPotential:
+          type: string
+          description: "low / medium / high / very high"
+        bestFormat:
+          type: string
+          description: "Shorts / Long-form / Both"
+        topSubNiches:
+          type: array
+          items:
+            type: string
+        videoIdeas:
+          type: array
+          items:
+            type: string
+          minItems: 10
+        finalVerdict:
+          type: string
+        actionPlan:
+          type: array
+          items:
+            type: string
+        analyzedAt:
+          type: string
+          format: date-time
+      required:
+        - keyword
+        - trendStatus
+        - avgViewsPerVideo
+        - channelCount
+        - avgChannelSize
+        - competitionLevel
+        - videoQualityBar
+        - thumbnailStandard
+        - titlePatterns
+        - bestVideoLength
+        - monetizationPotential
+        - bestFormat
+        - topSubNiches
+        - videoIdeas
+        - finalVerdict
+        - actionPlan
+        - analyzedAt
+
+    RecentVideosResponse:
+      type: object
+      properties:
+        keyword:
+          type: string
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/VideoItem"
+      required:
+        - keyword
+        - videos
+
+    VideoItem:
+      type: object
+      properties:
+        videoId:
+          type: string
+        title:
+          type: string
+        channelTitle:
+          type: string
+        channelId:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        thumbnailUrl:
+          type: string
+        viewCount:
+          type: integer
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+        duration:
+          type: string
+        description:
+          type: string
+        subscriberCount:
+          type: integer
+      required:
+        - videoId
+        - title
+        - channelTitle
+        - channelId
+        - publishedAt
+        - thumbnailUrl
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+        - message

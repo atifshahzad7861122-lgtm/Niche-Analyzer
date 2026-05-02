@@ -8,3 +8,76 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AnalyzeNicheBody {
+  /** The niche or topic keyword to analyze */
+  keyword: string;
+}
+
+export type NicheReportChannelCount = {
+  total: number;
+  active: number;
+  dead: number;
+};
+
+export interface NicheReport {
+  keyword: string;
+  /** growing / stable / declining */
+  trendStatus: string;
+  avgViewsPerVideo: number;
+  channelCount: NicheReportChannelCount;
+  avgChannelSize: number;
+  /** low / medium / high / very high */
+  competitionLevel: string;
+  /** low / medium / high */
+  videoQualityBar: string;
+  thumbnailStandard: string;
+  titlePatterns: string[];
+  bestVideoLength: string;
+  /** low / medium / high / very high */
+  monetizationPotential: string;
+  /** Shorts / Long-form / Both */
+  bestFormat: string;
+  topSubNiches: string[];
+  /** @minItems 10 */
+  videoIdeas: string[];
+  finalVerdict: string;
+  actionPlan: string[];
+  analyzedAt: string;
+}
+
+export interface VideoItem {
+  videoId: string;
+  title: string;
+  channelTitle: string;
+  channelId: string;
+  publishedAt: string;
+  thumbnailUrl: string;
+  viewCount?: number;
+  likeCount?: number;
+  commentCount?: number;
+  duration?: string;
+  description?: string;
+  subscriberCount?: number;
+}
+
+export interface RecentVideosResponse {
+  keyword: string;
+  videos: VideoItem[];
+}
+
+export interface ErrorResponse {
+  error: string;
+  message: string;
+}
+
+export type GetRecentVideosParams = {
+  /**
+   * Search keyword / niche topic
+   */
+  keyword: string;
+  /**
+   * Maximum number of videos to return
+   */
+  maxResults?: number;
+};
