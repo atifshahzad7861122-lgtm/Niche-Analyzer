@@ -795,6 +795,73 @@ components:
         - estimatedGrowthTimeline
         - finalVerdict
 
+    MonetizationRequirement:
+      type: object
+      properties:
+        label:
+          type: string
+        current:
+          type: number
+        required:
+          type: number
+        met:
+          type: boolean
+        detail:
+          type: string
+      required: [label, current, required, met, detail]
+
+    MonetizationStatus:
+      type: object
+      properties:
+        isEligible:
+          type: boolean
+        verdict:
+          type: string
+          description: "Eligible | Almost There | Needs Work"
+        yppReadinessScore:
+          type: integer
+          description: 0-100 readiness score
+        subscriberCount:
+          type: integer
+        subscribersMet:
+          type: boolean
+        estimatedWatchHours:
+          type: integer
+        watchHoursMet:
+          type: boolean
+        videoCount:
+          type: integer
+        channelAgeMonths:
+          type: integer
+        avgVideoLengthMinutes:
+          type: number
+        whatsMissing:
+          type: array
+          items:
+            type: string
+        requirements:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonetizationRequirement"
+        tips:
+          type: array
+          items:
+            type: string
+      required:
+        - isEligible
+        - verdict
+        - yppReadinessScore
+        - subscriberCount
+        - subscribersMet
+        - estimatedWatchHours
+        - watchHoursMet
+        - videoCount
+        - channelAgeMonths
+        - avgVideoLengthMinutes
+        - whatsMissing
+        - requirements
+        - tips
+
     ChannelRoadmapReport:
       type: object
       properties:
@@ -831,6 +898,8 @@ components:
             $ref: "#/components/schemas/VideoItem"
         roadmap:
           $ref: "#/components/schemas/ChannelRoadmap"
+        monetizationStatus:
+          $ref: "#/components/schemas/MonetizationStatus"
         analyzedAt:
           type: string
           format: date-time
@@ -850,6 +919,7 @@ components:
         - uploadFrequency
         - topVideos
         - roadmap
+        - monetizationStatus
         - analyzedAt
 
     ErrorResponse:

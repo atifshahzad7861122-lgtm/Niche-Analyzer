@@ -6,6 +6,7 @@ import {
   AlertCircle, ExternalLink,
 } from "lucide-react";
 import type { ChannelRoadmapReport } from "@workspace/api-client-react";
+import MonetizationCard from "./MonetizationCard";
 
 function fmt(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -136,6 +137,11 @@ export default function ChannelReport({ report }: { report: ChannelRoadmapReport
           </div>
         </div>
       </Card>
+
+      {/* Monetization Status */}
+      {report.monetizationStatus && (
+        <MonetizationCard status={report.monetizationStatus} />
+      )}
 
       {/* Summary */}
       <Card delay={0.1}>

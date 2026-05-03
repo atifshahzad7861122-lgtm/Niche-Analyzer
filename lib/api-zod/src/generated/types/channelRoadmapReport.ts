@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ChannelRoadmap } from "./channelRoadmap";
+import type { MonetizationStatus } from "./monetizationStatus";
 import type { VideoItem } from "./videoItem";
 
 export interface ChannelRoadmapReport {
@@ -24,5 +25,6 @@ export interface ChannelRoadmapReport {
   uploadFrequency: string;
   topVideos: VideoItem[];
   roadmap: ChannelRoadmap;
+  monetizationStatus: MonetizationStatus;
   analyzedAt: Date;
 }

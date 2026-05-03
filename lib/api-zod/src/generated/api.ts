@@ -120,6 +120,29 @@ export const AnalyzeChannelResponse = zod.object({
     estimatedGrowthTimeline: zod.string(),
     finalVerdict: zod.string(),
   }),
+  monetizationStatus: zod.object({
+    isEligible: zod.boolean(),
+    verdict: zod.string().describe("Eligible | Almost There | Needs Work"),
+    yppReadinessScore: zod.number().describe("0-100 readiness score"),
+    subscriberCount: zod.number(),
+    subscribersMet: zod.boolean(),
+    estimatedWatchHours: zod.number(),
+    watchHoursMet: zod.boolean(),
+    videoCount: zod.number(),
+    channelAgeMonths: zod.number(),
+    avgVideoLengthMinutes: zod.number(),
+    whatsMissing: zod.array(zod.string()),
+    requirements: zod.array(
+      zod.object({
+        label: zod.string(),
+        current: zod.number(),
+        required: zod.number(),
+        met: zod.boolean(),
+        detail: zod.string(),
+      }),
+    ),
+    tips: zod.array(zod.string()),
+  }),
   analyzedAt: zod.coerce.date(),
 });
 

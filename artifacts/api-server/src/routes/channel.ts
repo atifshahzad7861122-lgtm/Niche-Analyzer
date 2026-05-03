@@ -216,6 +216,110 @@ router.post("/channel/analyze", async (req, res) => {
     const subscriberCount = parseInt(channelData.statistics?.subscriberCount ?? "0", 10);
     const totalViews = parseInt(channelData.statistics?.viewCount ?? "0", 10);
     const videoCount = parseInt(channelData.statistics?.videoCount ?? "0", 10);
+
+    // ── Monetization eligibility ──────────────────────────────────────────────
+    // YPP requires: 1,000 subscribers AND 4,000 public watch hours in last 12 months
+    const avgVideoLengthMinutes = durations.length > 0
+      ? durations.reduce((a, b) => a + b, 0) / durations.length
+      : 7; // fallback to average YouTube length
+
+    // Estimate watch hours: totalViews × avgVideoLength(h) × 40% retention
+    const estimatedWatchHours = Math.round(totalViews * (avgVideoLengthMinutes / 60) * 0.4);
+
+    const channelAgeMs = Date.now() - new Date(channelData.snippet?.publishedAt ?? "").getTime();
+    const channelAgeMonths = Math.max(0, Math.round(channelAgeMs / (1000 * 60 * 60 * 24 * 30)));
+
+    const subscribersMet = subscriberCount >= 1000;
+    const watchHoursMet = estimatedWatchHours >= 4000;
+    const isEligible = subscribersMet && watchHoursMet && videoCount >= 1;
+
+    // YPP readiness score (weighted)
+    const subScore = Math.min(100, Math.round((subscriberCount / 1000) * 50));
+    const watchScore = Math.min(50, Math.round((estimatedWatchHours / 4000) * 50));
+    const yppReadinessScore = Math.min(100, subScore + watchScore);
+
+    const verdict = isEligible
+      ? "Eligible"
+      : yppReadinessScore >= 60
+      ? "Almost There"
+      : "Needs Work";
+
+    const whatsMissing: string[] = [];
+    if (!subscribersMet) {
+      const needed = 1000 - subscriberCount;
+      whatsMissing.push(`${needed.toLocaleString()} more subscribers needed (have ${subscriberCount.toLocaleString()}, need 1,000)`);
+    }
+    if (!watchHoursMet) {
+      const needed = 4000 - estimatedWatchHours;
+      whatsMissing.push(`~${needed.toLocaleString()} more watch hours needed (estimated ${estimatedWatchHours.toLocaleString()}, need 4,000)`);
+    }
+    if (videoCount === 0) whatsMissing.push("No public videos found — upload content first");
+
+    const monetizationTips: string[] = isEligible
+      ? [
+          "Apply for YPP in YouTube Studio → Earn → Get Started",
+          "Enable mid-roll ads on videos longer than 8 minutes for extra revenue",
+          "Add channel memberships and Super Thanks to diversify income",
+          "Link an AdSense account if you haven't already",
+          "Keep community guidelines clean — any strike pauses monetization",
+        ]
+      : [
+          ...(subscribersMet ? [] : ["Post consistently — channels that upload 2–3×/week grow subscribers 3× faster"]),
+          ...(subscribersMet ? [] : ["Ask viewers to subscribe at the 30% mark of the video when engagement is highest"]),
+          ...(watchHoursMet ? [] : ["Longer videos (8–15 min) accumulate watch hours much faster than Shorts"]),
+          ...(watchHoursMet ? [] : ["Create series/playlists — viewers binge-watch, boosting your watch hours automatically"]),
+          "Optimize titles and thumbnails to improve CTR → more views → more watch hours",
+        ];
+
+    const monetizationStatus = {
+      isEligible,
+      verdict,
+      yppReadinessScore,
+      subscriberCount,
+      subscribersMet,
+      estimatedWatchHours,
+      watchHoursMet,
+      videoCount,
+      channelAgeMonths,
+      avgVideoLengthMinutes: Math.round(avgVideoLengthMinutes * 10) / 10,
+      whatsMissing,
+      requirements: [
+        {
+          label: "1,000 Subscribers",
+          current: subscriberCount,
+          required: 1000,
+          met: subscribersMet,
+          detail: subscribersMet
+            ? `${subscriberCount.toLocaleString()} subscribers ✓`
+            : `${subscriberCount.toLocaleString()} / 1,000 — need ${(1000 - subscriberCount).toLocaleString()} more`,
+        },
+        {
+          label: "4,000 Watch Hours",
+          current: estimatedWatchHours,
+          required: 4000,
+          met: watchHoursMet,
+          detail: watchHoursMet
+            ? `~${estimatedWatchHours.toLocaleString()} watch hours ✓`
+            : `~${estimatedWatchHours.toLocaleString()} / 4,000 hrs — need ~${Math.max(0, 4000 - estimatedWatchHours).toLocaleString()} more`,
+        },
+        {
+          label: "Public Videos",
+          current: videoCount,
+          required: 1,
+          met: videoCount >= 1,
+          detail: `${videoCount} public video${videoCount !== 1 ? "s" : ""} uploaded`,
+        },
+        {
+          label: "Channel Age",
+          current: channelAgeMonths,
+          required: 0,
+          met: true,
+          detail: `Channel created ${channelAgeMonths >= 12 ? `${Math.floor(channelAgeMonths / 12)} year${Math.floor(channelAgeMonths / 12) !== 1 ? "s" : ""}` : `${channelAgeMonths} month${channelAgeMonths !== 1 ? "s" : ""}`} ago`,
+        },
+      ],
+      tips: monetizationTips,
+    };
+    // ─────────────────────────────────────────────────────────────────────────
     const channelName = channelData.snippet?.title ?? "";
     const handle = channelData.snippet?.customUrl ?? "";
     const description = channelData.snippet?.description ?? "";
@@ -302,6 +406,7 @@ Respond with ONLY this exact JSON structure (no markdown, no extra text):
       uploadFrequency,
       topVideos,
       roadmap: roadmapData.roadmap,
+      monetizationStatus,
       analyzedAt: new Date().toISOString(),
     });
 

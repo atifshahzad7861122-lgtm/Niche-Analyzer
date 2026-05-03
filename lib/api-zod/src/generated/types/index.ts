@@ -24,6 +24,8 @@ export * from "./healthStatus";
 export * from "./keywordResearchBody";
 export * from "./keywordResearchReport";
 export * from "./keywordResearchReportRelatedKeywordsItem";
+export * from "./monetizationRequirement";
+export * from "./monetizationStatus";
 export * from "./nicheReport";
 export * from "./nicheReportChannelCount";
 export * from "./recentVideosResponse";

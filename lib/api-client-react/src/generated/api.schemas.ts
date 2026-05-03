@@ -209,6 +209,32 @@ export interface ChannelRoadmap {
   finalVerdict: string;
 }
 
+export interface MonetizationRequirement {
+  label: string;
+  current: number;
+  required: number;
+  met: boolean;
+  detail: string;
+}
+
+export interface MonetizationStatus {
+  isEligible: boolean;
+  /** Eligible | Almost There | Needs Work */
+  verdict: string;
+  /** 0-100 readiness score */
+  yppReadinessScore: number;
+  subscriberCount: number;
+  subscribersMet: boolean;
+  estimatedWatchHours: number;
+  watchHoursMet: boolean;
+  videoCount: number;
+  channelAgeMonths: number;
+  avgVideoLengthMinutes: number;
+  whatsMissing: string[];
+  requirements: MonetizationRequirement[];
+  tips: string[];
+}
+
 export interface ChannelRoadmapReport {
   channelId: string;
   channelName: string;
@@ -225,6 +251,7 @@ export interface ChannelRoadmapReport {
   uploadFrequency: string;
   topVideos: VideoItem[];
   roadmap: ChannelRoadmap;
+  monetizationStatus: MonetizationStatus;
   analyzedAt: string;
 }
 
