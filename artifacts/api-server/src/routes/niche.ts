@@ -7,7 +7,10 @@ import {
 } from "@workspace/api-zod";
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? "" });
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY ?? "",
+  httpOptions: { baseUrl: "https://generativelanguage.googleapis.com" },
+});
 
 const router: IRouter = Router();
 
