@@ -5,7 +5,9 @@ import {
   AnalyzeNicheResponse,
   GetRecentVideosResponse,
 } from "@workspace/api-zod";
-import { ai } from "@workspace/integrations-gemini-ai";
+import { GoogleGenAI } from "@google/genai";
+
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY ?? "" });
 
 const router: IRouter = Router();
 
