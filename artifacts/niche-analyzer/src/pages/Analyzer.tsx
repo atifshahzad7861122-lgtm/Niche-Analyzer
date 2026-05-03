@@ -1,18 +1,59 @@
-import React, { useState } from "react";
+import { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Search, Youtube, AlertCircle } from "lucide-react";
 import { useAnalyzeNiche, useGetRecentVideos, getGetRecentVideosQueryKey } from "@workspace/api-client-react";
-import { Search, Loader2, AlertCircle, Youtube } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import NicheReportView from "@/components/NicheReport";
 import RecentVideos from "@/components/RecentVideos";
+import "../niche-3d.css";
+
+function GridBackground() {
+  return (
+    <div className="grid-bg">
+      <div className="grid-lines" />
+    </div>
+  );
+}
+
+function FloatingParticles() {
+  const particles = useMemo(() =>
+    Array.from({ length: 28 }, (_, i) => ({
+      id: i,
+      left: `${(i * 37.3) % 100}%`,
+      top: `${(i * 53.7) % 100}%`,
+      delay: `${(i * 0.41) % 8}s`,
+      duration: `${6 + (i * 0.73) % 10}s`,
+      size: `${1 + (i * 0.17) % 3}px`,
+      opacity: 0.2 + (i * 0.019) % 0.4,
+    })),
+  []);
+
+  return (
+    <div className="particles-container">
+      {particles.map((p) => (
+        <div
+          key={p.id}
+          className="particle"
+          style={{
+            left: p.left,
+            top: p.top,
+            animationDelay: p.delay,
+            animationDuration: p.duration,
+            width: p.size,
+            height: p.size,
+            opacity: p.opacity,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function AnalyzerPage() {
   const [searchInput, setSearchInput] = useState("");
   const [analyzedKeyword, setAnalyzedKeyword] = useState<string | null>(null);
 
   const analyzeMutation = useAnalyzeNiche();
-  const { data: recentVideos, isLoading: videosLoading, error: videosError } = useGetRecentVideos(
+  const { data: recentVideos, isLoading: videosLoading } = useGetRecentVideos(
     { keyword: analyzedKeyword || "" },
     { query: { enabled: !!analyzedKeyword, queryKey: getGetRecentVideosQueryKey({ keyword: analyzedKeyword || "" }) } }
   );
@@ -20,114 +61,144 @@ export default function AnalyzerPage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchInput.trim() || analyzeMutation.isPending) return;
-
     analyzeMutation.mutate(
       { data: { keyword: searchInput } },
-      {
-        onSuccess: (data) => {
-          setAnalyzedKeyword(data.keyword);
-        },
-      }
+      { onSuccess: (data) => setAnalyzedKeyword(data.keyword) }
     );
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-      <header className="border-b border-border/40 bg-card/50 backdrop-blur supports-[backdrop-filter]:bg-card/20 sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary/10 p-2 rounded-md">
-              <Youtube className="h-6 w-6 text-primary" />
+    <div className="na3d-root">
+      <GridBackground />
+      <FloatingParticles />
+
+      <div className="na3d-inner">
+        {/* Header */}
+        <motion.header
+          className="na3d-header"
+          initial={{ opacity: 0, y: -16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+        >
+          <div className="na3d-logo">
+            <div className="logo-icon-wrap">
+              <Youtube size={18} />
             </div>
-            <span className="font-sans font-bold text-xl tracking-tight">Niche<span className="text-primary">Analyzer</span></span>
+            <span>Niche<span className="logo-accent">Analyzer</span></span>
+            <span className="logo-badge">AI</span>
           </div>
-          
-          <form onSubmit={handleSearch} className="flex-1 max-w-xl w-full flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
+
+          <form onSubmit={handleSearch} className="na3d-search-form">
+            <div className="search-glow" />
+            <div className="na3d-search">
+              <Search size={15} className="search-icon" />
+              <input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Enter a YouTube niche keyword (e.g. 'mechanical keyboards', 'personal finance')"
-                className="pl-10 bg-muted/50 border-muted focus-visible:ring-primary h-11"
+                placeholder="Enter a YouTube niche (e.g. 'mechanical keyboards', 'personal finance')"
+                className="search-input"
               />
+              <motion.button
+                type="submit"
+                className="search-btn"
+                disabled={!searchInput.trim() || analyzeMutation.isPending}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+              >
+                {analyzeMutation.isPending ? (
+                  <span className="loading-dots">
+                    Analyzing<span>.</span><span>.</span><span>.</span>
+                  </span>
+                ) : "Analyze"}
+              </motion.button>
             </div>
-            <Button type="submit" disabled={!searchInput.trim() || analyzeMutation.isPending} className="h-11 px-8 font-semibold tracking-wide">
-              {analyzeMutation.isPending ? "Analyzing..." : "Analyze"}
-            </Button>
           </form>
-        </div>
-      </header>
+        </motion.header>
 
-      <main className="container mx-auto px-4 py-8">
-        {analyzeMutation.isPending && (
-          <div className="flex flex-col items-center justify-center py-32 space-y-6">
-            <div className="relative">
-              <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full" />
-              <Loader2 className="h-16 w-16 text-primary animate-spin relative z-10" />
-            </div>
-            <div className="space-y-2 text-center max-w-md">
-              <h2 className="text-2xl font-bold font-mono tracking-tight text-foreground">Extracting Data</h2>
-              <p className="text-muted-foreground">Fetching YouTube data and generating AI analysis. This typically takes 15-30 seconds.</p>
-            </div>
-          </div>
-        )}
-
-        {analyzeMutation.isError && (
-          <Alert variant="destructive" className="max-w-2xl mx-auto my-12 bg-destructive/10 border-destructive/20 text-destructive">
-            <AlertCircle className="h-5 w-5" />
-            <AlertTitle className="font-semibold text-lg">Analysis Failed</AlertTitle>
-            <AlertDescription className="text-destructive/80 mt-2">
-              {analyzeMutation.error?.message || "There was an error processing this niche. Please try another keyword."}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {!analyzeMutation.isPending && !analyzeMutation.data && !analyzeMutation.isError && (
-          <div className="flex flex-col items-center justify-center py-32 text-center space-y-6 opacity-60">
-            <div className="h-24 w-24 rounded-2xl bg-muted/50 flex items-center justify-center border border-border/50">
-              <Search className="h-10 w-10 text-muted-foreground" />
-            </div>
-            <div className="space-y-2">
-              <h2 className="text-2xl font-bold font-mono">Ready to Analyze</h2>
-              <p className="text-muted-foreground max-w-sm mx-auto">Enter a keyword above to evaluate competition, trend status, and viability of a YouTube niche.</p>
-            </div>
-          </div>
-        )}
-
-        {analyzeMutation.data && (
-          <div className="space-y-12 animate-in fade-in slide-in-from-bottom-8 duration-700 pb-20">
-            <NicheReportView report={analyzeMutation.data} />
-            
-            {analyzedKeyword && (
-              <div className="space-y-6 pt-12 border-t border-border/30">
-                <div className="flex items-baseline justify-between">
-                  <h2 className="text-2xl font-bold font-mono">Recent Uploads</h2>
-                  <span className="text-sm text-primary font-mono bg-primary/10 px-2 py-1 rounded">Live Data</span>
-                </div>
-                
-                {videosLoading ? (
-                  <div className="flex justify-center py-12">
-                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                  </div>
-                ) : videosError ? (
-                  <Alert variant="destructive" className="bg-destructive/5 border-destructive/10">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Failed to load recent videos</AlertTitle>
-                    <AlertDescription>Could not fetch YouTube data for recent uploads.</AlertDescription>
-                  </Alert>
-                ) : recentVideos?.videos && recentVideos.videos.length > 0 ? (
-                  <RecentVideos videos={recentVideos.videos} />
-                ) : (
-                  <div className="text-center py-12 bg-muted/20 rounded-lg border border-border/30">
-                    <p className="text-muted-foreground">No recent videos found for this niche.</p>
-                  </div>
-                )}
+        <AnimatePresence mode="wait">
+          {/* Loading */}
+          {analyzeMutation.isPending && (
+            <motion.div
+              key="loading"
+              className="na3d-loading"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <div className="loading-orb" />
+              <div>
+                <p className="loading-title">Extracting Intelligence</p>
+                <p className="loading-sub">Scanning YouTube data &amp; generating AI analysis…</p>
               </div>
-            )}
-          </div>
-        )}
-      </main>
+            </motion.div>
+          )}
+
+          {/* Error */}
+          {analyzeMutation.isError && !analyzeMutation.isPending && (
+            <motion.div
+              key="error"
+              className="na3d-error"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <div className="error-box">
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                  <AlertCircle size={18} style={{ color: "#f87171", flexShrink: 0 }} />
+                  <p className="error-title">Analysis Failed</p>
+                </div>
+                <p className="error-msg">
+                  {analyzeMutation.error?.message || "Something went wrong. Please try a different keyword."}
+                </p>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Idle */}
+          {!analyzeMutation.isPending && !analyzeMutation.data && !analyzeMutation.isError && (
+            <motion.div
+              key="idle"
+              className="na3d-idle"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+            >
+              <div className="idle-icon">
+                <Search size={32} />
+              </div>
+              <h2 className="idle-title">Ready to Analyze</h2>
+              <p className="idle-sub">Enter a niche keyword above to get a full AI-powered market research report with real YouTube data.</p>
+            </motion.div>
+          )}
+
+          {/* Results */}
+          {analyzeMutation.data && !analyzeMutation.isPending && (
+            <motion.div
+              key="results"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <NicheReportView report={analyzeMutation.data} />
+
+              {/* Recent Videos */}
+              {analyzedKeyword && (
+                <div>
+                  <div className="na3d-section-header">
+                    <h2 className="na3d-section-title">Recent Uploads</h2>
+                    <span className="na3d-section-badge">Live Data</span>
+                  </div>
+                  <RecentVideos videos={recentVideos?.videos} isLoading={videosLoading} />
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

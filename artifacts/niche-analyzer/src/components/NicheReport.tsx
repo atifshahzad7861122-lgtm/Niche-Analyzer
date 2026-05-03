@@ -1,299 +1,374 @@
-import React from "react";
+import { useState, useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import type { NicheReport } from "@workspace/api-client-react";
-import { TrendingUp, TrendingDown, Minus, Eye, Users, Zap, DollarSign, Target, Lightbulb, CheckCircle2, ThumbsUp, ExternalLink, Trophy } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import {
+  TrendingUp, Eye, Users, Zap, Target, Star, ChevronRight,
+  BarChart3, Lightbulb, Trophy, Layers, ThumbsUp,
+} from "lucide-react";
 
-export default function NicheReportView({ report }: { report: NicheReport }) {
-  const getTrendIcon = (status: string) => {
-    const s = status.toLowerCase();
-    if (s.includes("grow")) return <TrendingUp className="h-5 w-5 text-green-500" />;
-    if (s.includes("declin")) return <TrendingDown className="h-5 w-5 text-red-500" />;
-    return <Minus className="h-5 w-5 text-yellow-500" />;
-  };
+function Card3D({ children, className = "", delay = 0, tiltable = false }: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+  tiltable?: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
-  const getCompetitionColor = (level: string) => {
-    const l = level.toLowerCase();
-    if (l.includes("low")) return "text-green-500 bg-green-500/10 border-green-500/20";
-    if (l.includes("medium")) return "text-yellow-500 bg-yellow-500/10 border-yellow-500/20";
-    if (l.includes("very high")) return "text-red-500 bg-red-500/10 border-red-500/20 font-bold";
-    if (l.includes("high")) return "text-orange-500 bg-orange-500/10 border-orange-500/20";
-    return "text-primary bg-primary/10 border-primary/20";
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!tiltable || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const cx = e.clientX - rect.left - rect.width / 2;
+    const cy = e.clientY - rect.top - rect.height / 2;
+    setTilt({ x: (cy / 50) * -8, y: (cx / 50) * 8 });
   };
-
-  const formatNumber = (num: number) => {
-    if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
-    if (num >= 1000) return (num / 1000).toFixed(1) + "K";
-    return num.toString();
-  };
-
-  const formatDuration = (iso: string) => {
-    const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
-    if (!m) return iso;
-    const h = parseInt(m[1] ?? "0");
-    const min = parseInt(m[2] ?? "0");
-    const s = parseInt(m[3] ?? "0");
-    if (h > 0) return `${h}:${String(min).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    return `${min}:${String(s).padStart(2, "0")}`;
-  };
+  const handleMouseLeave = () => setTilt({ x: 0, y: 0 });
 
   return (
-    <div className="space-y-8">
-      {/* Header Summary */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 bg-card border border-border p-6 rounded-xl shadow-lg">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <h1 className="text-4xl font-bold font-mono text-foreground capitalize tracking-tight">{report.keyword}</h1>
-            <div className="flex items-center gap-1.5 px-3 py-1 bg-card border border-border rounded-full shadow-sm text-sm font-medium">
-              {getTrendIcon(report.trendStatus)}
-              <span className="capitalize">{report.trendStatus} Trend</span>
+    <motion.div
+      ref={ref}
+      className={`glass-card ${className}`}
+      initial={{ opacity: 0, y: 36, scale: 0.96 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.6, delay, ease: [0.16, 1, 0.3, 1] }}
+      style={{
+        rotateX: tiltable ? tilt.x : 0,
+        rotateY: tiltable ? tilt.y : 0,
+        transformPerspective: 800,
+        transition: "box-shadow 0.2s",
+      }}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function StatBadge({ icon: Icon, label, value, color }: {
+  icon: React.ComponentType<{ size: number }>;
+  label: string;
+  value: string;
+  color: string;
+}) {
+  return (
+    <motion.div
+      className="stat-badge"
+      whileHover={{ scale: 1.04, y: -2 }}
+      transition={{ type: "spring", stiffness: 400, damping: 25 }}
+    >
+      <div className="stat-icon" style={{ color }}>
+        <Icon size={16} />
+      </div>
+      <div>
+        <div className="stat-value">{value}</div>
+        <div className="stat-label">{label}</div>
+      </div>
+    </motion.div>
+  );
+}
+
+function TrendPill({ status }: { status: string }) {
+  const s = status.toLowerCase();
+  const color = s.includes("grow") ? "#4ade80" : s.includes("declin") ? "#f87171" : "#60a5fa";
+  const bg = s.includes("grow") ? "rgba(74,222,128,0.12)" : s.includes("declin") ? "rgba(248,113,113,0.12)" : "rgba(96,165,250,0.12)";
+  const label = s.includes("grow") ? "Growing" : s.includes("declin") ? "Declining" : "Stable";
+  return (
+    <span className="trend-pill" style={{ color, background: bg, borderColor: `${color}30` }}>
+      <TrendingUp size={11} />
+      {label}
+    </span>
+  );
+}
+
+function LevelBar({ level, delay = 0.8 }: { level: string; delay?: number }) {
+  const levels = ["low", "medium", "high", "very high"];
+  const idx = Math.max(0, levels.indexOf(level.toLowerCase()));
+  const pct = ((idx + 1) / levels.length) * 100;
+  const colors = ["#4ade80", "#facc15", "#fb923c", "#f87171"];
+  return (
+    <div className="level-bar-wrap">
+      <div className="level-bar-track">
+        <motion.div
+          className="level-bar-fill"
+          initial={{ width: 0 }}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 1, delay, ease: "easeOut" }}
+          style={{ background: colors[idx] ?? colors[1] }}
+        />
+      </div>
+      <span className="level-label" style={{ color: colors[idx] ?? colors[1] }}>
+        {level.charAt(0).toUpperCase() + level.slice(1)}
+      </span>
+    </div>
+  );
+}
+
+function CounterNumber({ value, delay = 0 }: { value: number; delay?: number }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    setDisplay(0);
+    const timer = setTimeout(() => {
+      let current = 0;
+      const step = value / 60;
+      const interval = setInterval(() => {
+        current += step;
+        if (current >= value) { setDisplay(value); clearInterval(interval); }
+        else setDisplay(Math.floor(current));
+      }, 16);
+      return () => clearInterval(interval);
+    }, delay * 1000);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return <>{display.toLocaleString()}</>;
+}
+
+function fmtNum(n: number) {
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
+  if (n >= 1_000) return (n / 1_000).toFixed(1) + "K";
+  return n.toString();
+}
+
+function parseDur(iso: string) {
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return iso;
+  const h = parseInt(m[1] ?? "0");
+  const min = parseInt(m[2] ?? "0");
+  const s = parseInt(m[3] ?? "0");
+  if (h > 0) return `${h}:${String(min).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  return `${min}:${String(s).padStart(2, "0")}`;
+}
+
+export default function NicheReportView({ report }: { report: NicheReport }) {
+  return (
+    <>
+      {/* Hero banner */}
+      <motion.div
+        className="hero-banner"
+        initial={{ opacity: 0, scale: 0.94 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.6, delay: 0.1 }}
+      >
+        <div className="hero-kw-label">Analyzing niche:</div>
+        <h1 className="hero-kw">{report.keyword}</h1>
+        <TrendPill status={report.trendStatus} />
+      </motion.div>
+
+      {/* Stat strip */}
+      <motion.div
+        className="stat-strip"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.25 }}
+      >
+        <StatBadge icon={Eye} label="Avg Views" value={fmtNum(report.avgViewsPerVideo)} color="#facc15" />
+        <StatBadge icon={Users} label="Active Channels" value={String(report.channelCount.active)} color="#60a5fa" />
+        <StatBadge icon={BarChart3} label="Avg Channel Size" value={`${fmtNum(report.avgChannelSize)} subs`} color="#a78bfa" />
+        <StatBadge icon={Zap} label="Monetization" value={report.monetizationPotential} color="#4ade80" />
+        <StatBadge icon={Layers} label="Best Format" value={report.bestFormat} color="#fb923c" />
+      </motion.div>
+
+      {/* 3-column grid */}
+      <div className="main-grid">
+        {/* Col 1 — Competition + Channels */}
+        <div className="grid-col">
+          <Card3D delay={0.1} tiltable>
+            <div className="card-header">
+              <Target size={14} className="card-icon" />
+              <span>Competition</span>
             </div>
-          </div>
-          <p className="text-muted-foreground text-sm flex items-center gap-2">
-            <span>Analyzed at {new Date(report.analyzedAt).toLocaleString()}</span>
-          </p>
+            <div className="card-section-label">Level</div>
+            <LevelBar level={report.competitionLevel} delay={0.8} />
+            <div className="card-section-label" style={{ marginTop: 12 }}>Video Quality Bar</div>
+            <LevelBar level={report.videoQualityBar} delay={1.0} />
+            <div className="card-section-label" style={{ marginTop: 12 }}>Monetization</div>
+            <LevelBar level={report.monetizationPotential} delay={1.2} />
+          </Card3D>
+
+          <Card3D delay={0.2} tiltable>
+            <div className="card-header">
+              <Users size={14} className="card-icon" />
+              <span>Channel Breakdown</span>
+            </div>
+            <div className="channel-donut-row">
+              <div className="channel-donut">
+                <svg viewBox="0 0 60 60" width="80" height="80">
+                  <circle cx="30" cy="30" r="24" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="8" />
+                  <circle cx="30" cy="30" r="24" fill="none" stroke="#4ade80" strokeWidth="8"
+                    strokeDasharray={`${(report.channelCount.active / Math.max(report.channelCount.total, 1)) * 150.8} 150.8`}
+                    strokeLinecap="round" transform="rotate(-90 30 30)" />
+                  <circle cx="30" cy="30" r="24" fill="none" stroke="#f87171" strokeWidth="8"
+                    strokeDasharray={`${(report.channelCount.dead / Math.max(report.channelCount.total, 1)) * 150.8} 150.8`}
+                    strokeLinecap="round"
+                    transform={`rotate(${(report.channelCount.active / Math.max(report.channelCount.total, 1)) * 360 - 90} 30 30)`}
+                  />
+                  <text x="30" y="34" textAnchor="middle" fontSize="11" fill="white" fontWeight="bold">
+                    {report.channelCount.total}
+                  </text>
+                </svg>
+              </div>
+              <div className="channel-legend">
+                <div className="legend-item"><span className="dot" style={{ background: "#4ade80" }} /><span>Active <b>{report.channelCount.active}</b></span></div>
+                <div className="legend-item"><span className="dot" style={{ background: "#f87171" }} /><span>Dead <b>{report.channelCount.dead}</b></span></div>
+                <div className="legend-item" style={{ marginTop: 4 }}>
+                  <span style={{ fontSize: 10, color: "rgba(255,255,255,0.3)" }}>Avg Subs</span>
+                  <b style={{ marginLeft: 4, fontSize: 12 }}>{fmtNum(report.avgChannelSize)}</b>
+                </div>
+              </div>
+            </div>
+          </Card3D>
         </div>
-        
-        <div className="flex gap-3 w-full md:w-auto">
-          <div className="flex-1 md:flex-none px-5 py-3 bg-muted/40 rounded-lg border border-border/50">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold mb-1">Avg Views</p>
-            <p className="text-2xl font-mono font-bold text-foreground">{formatNumber(report.avgViewsPerVideo)}</p>
-          </div>
-          <div className="flex-1 md:flex-none px-5 py-3 bg-muted/40 rounded-lg border border-border/50">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold mb-1">Competition</p>
-            <p className={`text-lg font-mono font-bold px-2 py-0.5 rounded border inline-block capitalize ${getCompetitionColor(report.competitionLevel)}`}>
-              {report.competitionLevel}
-            </p>
-          </div>
+
+        {/* Col 2 — Video Ideas */}
+        <div className="grid-col">
+          <Card3D delay={0.15} className="ideas-card" tiltable>
+            <div className="card-header">
+              <Lightbulb size={14} className="card-icon yellow" />
+              <span>10 Video Ideas</span>
+            </div>
+            <div className="ideas-list">
+              {report.videoIdeas.map((idea, i) => (
+                <motion.div
+                  key={i}
+                  className="idea-item"
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.5 + i * 0.05 }}
+                  whileHover={{ x: 4, backgroundColor: "rgba(250,204,21,0.06)" }}
+                >
+                  <span className="idea-num">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="idea-text">{idea}</span>
+                  <ChevronRight size={12} className="idea-arrow" />
+                </motion.div>
+              ))}
+            </div>
+          </Card3D>
+        </div>
+
+        {/* Col 3 — Sub-niches + Verdict */}
+        <div className="grid-col">
+          <Card3D delay={0.2} tiltable>
+            <div className="card-header">
+              <Star size={14} className="card-icon yellow" />
+              <span>Top Sub-Niches</span>
+            </div>
+            <div className="subniche-tags">
+              {report.topSubNiches.map((s, i) => (
+                <motion.span
+                  key={i}
+                  className="subniche-tag"
+                  initial={{ opacity: 0, scale: 0.82 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.4 + i * 0.07 }}
+                  whileHover={{ scale: 1.06, y: -2 }}
+                >
+                  {s}
+                </motion.span>
+              ))}
+            </div>
+
+            <div className="card-section-label" style={{ marginTop: 14 }}>Title Patterns</div>
+            <div className="patterns-list">
+              {report.titlePatterns.slice(0, 3).map((p, i) => (
+                <div key={i} className="pattern-item">
+                  <span className="pattern-dot" />
+                  <span>{p}</span>
+                </div>
+              ))}
+            </div>
+          </Card3D>
+
+          <Card3D delay={0.3} tiltable>
+            <div className="card-header">
+              <Trophy size={14} className="card-icon yellow" />
+              <span>Final Verdict</span>
+            </div>
+            <p className="verdict-text">{report.finalVerdict}</p>
+            <div className="card-section-label" style={{ marginTop: 12 }}>Action Plan</div>
+            <div className="action-list">
+              {report.actionPlan.map((step, i) => (
+                <motion.div
+                  key={i}
+                  className="action-item"
+                  initial={{ opacity: 0, x: 10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.7 + i * 0.07 }}
+                >
+                  <span className="action-num">{i + 1}</span>
+                  <span>{step}</span>
+                </motion.div>
+              ))}
+            </div>
+          </Card3D>
         </div>
       </div>
 
-      {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Left Column: Data & Metrics */}
-        <div className="space-y-6 lg:col-span-1">
-          <Card className="bg-card/50 backdrop-blur shadow-md">
-            <CardHeader className="pb-3 border-b border-border/40">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Users className="h-5 w-5 text-primary" />
-                Channel Landscape
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-4">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Total Channels</p>
-                <p className="text-3xl font-mono font-bold">{formatNumber(report.channelCount.total)}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4 pt-2 border-t border-border/30">
-                <div>
-                  <p className="text-xs text-green-500 font-semibold uppercase">Active</p>
-                  <p className="text-lg font-mono">{formatNumber(report.channelCount.active)}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-red-500/80 font-semibold uppercase">Dead/Inactive</p>
-                  <p className="text-lg font-mono text-muted-foreground">{formatNumber(report.channelCount.dead)}</p>
-                </div>
-              </div>
-              <div className="pt-4 border-t border-border/30">
-                <p className="text-sm text-muted-foreground mb-1">Avg Sub Count</p>
-                <p className="text-xl font-mono font-bold">{formatNumber(report.avgChannelSize)}</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card/50 backdrop-blur shadow-md">
-            <CardHeader className="pb-3 border-b border-border/40">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Zap className="h-5 w-5 text-primary" />
-                Production Standard
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-4">
-              <div>
-                <p className="text-sm text-muted-foreground mb-1">Video Quality Bar</p>
-                <p className="text-lg font-semibold capitalize text-foreground">{report.videoQualityBar}</p>
-              </div>
-              <div className="pt-2 border-t border-border/30">
-                <p className="text-sm text-muted-foreground mb-1">Thumbnail Standard</p>
-                <p className="text-sm text-foreground leading-relaxed">{report.thumbnailStandard}</p>
-              </div>
-              <div className="pt-2 border-t border-border/30 grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Best Length</p>
-                  <p className="font-mono text-sm font-semibold">{report.bestVideoLength}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Format</p>
-                  <p className="font-mono text-sm font-semibold">{report.bestFormat}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-card/50 backdrop-blur shadow-md border-primary/30">
-            <CardHeader className="pb-3 border-b border-border/40 bg-primary/5">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <DollarSign className="h-5 w-5 text-primary" />
-                Monetization
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
-               <p className="text-sm text-muted-foreground mb-2">Earnings Potential</p>
-               <p className={`text-xl font-bold capitalize ${
-                 report.monetizationPotential.includes('high') ? 'text-green-400' : 'text-yellow-400'
-               }`}>{report.monetizationPotential}</p>
-            </CardContent>
-          </Card>
+      {/* Thumbnail + Length card */}
+      <Card3D delay={0.35}>
+        <div className="card-header">
+          <Eye size={14} className="card-icon" />
+          <span>Thumbnail Standard &amp; Best Video Length</span>
         </div>
-
-        {/* Right Column: Insights & Execution */}
-        <div className="space-y-6 lg:col-span-2">
-          
-          {/* Final Verdict - Highlighted */}
-          <Card className="bg-gradient-to-br from-card to-card/40 border-primary/40 shadow-lg relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
-            <CardContent className="p-6 sm:p-8">
-              <div className="flex items-start gap-4">
-                <div className="mt-1 p-2 bg-primary/20 rounded-full text-primary">
-                  <Target className="h-6 w-6" />
-                </div>
-                <div className="space-y-4 flex-1">
-                  <div>
-                    <h3 className="text-sm font-bold uppercase tracking-widest text-primary mb-2">Final Verdict</h3>
-                    <p className="text-lg md:text-xl font-medium leading-relaxed text-foreground">{report.finalVerdict}</p>
-                  </div>
-                  
-                  <div className="pt-4 border-t border-border/40">
-                    <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-3">Action Plan</h3>
-                    <ul className="space-y-2">
-                      {report.actionPlan.map((step, idx) => (
-                        <li key={idx} className="flex items-start gap-3">
-                          <CheckCircle2 className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-                          <span className="text-foreground/90">{step}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Titles & Subniches */}
-            <div className="space-y-6">
-              <Card className="bg-card/50 shadow-md h-full">
-                <CardHeader className="pb-3 border-b border-border/40">
-                  <CardTitle className="text-lg">Title Patterns</CardTitle>
-                </CardHeader>
-                <CardContent className="pt-4">
-                  <ul className="space-y-3">
-                    {report.titlePatterns.map((pattern, idx) => (
-                      <li key={idx} className="text-sm bg-muted/30 p-3 rounded border border-border/50 font-mono text-foreground/80">
-                        {pattern}
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
+        <div className="thumb-row">
+          <div className="thumb-preview">
+            <div className="thumb-bg" />
+            <div className="thumb-text-overlay">
+              {report.keyword.split(" ").slice(0, 2).join(" ").toUpperCase()}
             </div>
-
-            {/* Video Ideas */}
-            <Card className="bg-card/50 shadow-md">
-              <CardHeader className="pb-3 border-b border-border/40">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Lightbulb className="h-5 w-5 text-primary" />
-                  Video Ideas
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-4">
-                <ul className="space-y-3">
-                  {report.videoIdeas.slice(0, 10).map((idea, idx) => (
-                    <li key={idx} className="flex gap-3 text-sm group">
-                      <span className="font-mono text-primary font-bold">{idx + 1}.</span>
-                      <span className="text-foreground/90 leading-tight group-hover:text-foreground transition-colors">{idea}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
+            <div className="thumb-badge">#{String(new Date(report.analyzedAt).getMinutes()).padStart(2, "0")}</div>
           </div>
-
-          {/* Sub Niches */}
-          <Card className="bg-card/50 shadow-md">
-            <CardHeader className="pb-3 border-b border-border/40">
-              <CardTitle className="text-lg">Top Sub-niches</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <div className="flex flex-wrap gap-2">
-                {report.topSubNiches.map((niche, idx) => (
-                  <Badge key={idx} variant="secondary" className="px-3 py-1.5 text-sm font-medium bg-secondary/50 hover:bg-secondary/80 transition-colors border-border/60">
-                    {niche}
-                  </Badge>
-                ))}
+          <div className="thumb-info">
+            <p className="thumb-desc">{report.thumbnailStandard}</p>
+            <div className="thumb-meta">
+              <div className="thumb-meta-item">
+                <span className="meta-label">Best Length</span>
+                <span className="meta-val">{report.bestVideoLength}</span>
               </div>
-            </CardContent>
-          </Card>
-
+              <div className="thumb-meta-item">
+                <span className="meta-label">Format</span>
+                <span className="meta-val">{report.bestFormat}</span>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </Card3D>
 
       {/* Top Performing Videos */}
       {report.topVideos && report.topVideos.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center gap-3">
-            <Trophy className="h-5 w-5 text-primary" />
-            <h2 className="text-xl font-bold font-mono">Top Performing Videos</h2>
-            <span className="text-xs text-primary font-mono bg-primary/10 px-2 py-1 rounded border border-primary/20">Most Viewed</span>
+        <div>
+          <div className="na3d-section-header" style={{ marginTop: 28 }}>
+            <Trophy size={16} style={{ color: "#facc15", flexShrink: 0 }} />
+            <h2 className="na3d-section-title">Top Performing Videos</h2>
+            <span className="na3d-section-badge">Most Viewed</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="top-videos-grid">
             {report.topVideos.map((video, idx) => (
               <a
                 key={video.videoId}
                 href={`https://youtube.com/watch?v=${video.videoId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group block bg-card/50 border border-border/50 rounded-xl overflow-hidden hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 transition-all duration-200"
+                className="top-video-card"
               >
-                {/* Rank badge + thumbnail */}
-                <div className="relative aspect-video bg-muted overflow-hidden">
-                  <img
-                    src={video.thumbnailUrl}
-                    alt={video.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
-                  />
-                  <div className="absolute top-2 left-2 bg-black/70 text-primary font-mono text-xs font-bold px-1.5 py-0.5 rounded">
-                    #{idx + 1}
-                  </div>
+                <div className="top-video-thumb">
+                  <img src={video.thumbnailUrl} alt={video.title} loading="lazy" />
+                  <div className="top-video-rank">#{idx + 1}</div>
                   {video.viewCount && (
-                    <div className="absolute bottom-2 right-2 bg-black/75 text-white text-xs px-2 py-0.5 rounded flex items-center gap-1">
-                      <Eye className="h-3 w-3" />
-                      {formatNumber(video.viewCount)}
+                    <div className="top-video-views">
+                      <Eye size={10} />{fmtNum(video.viewCount)}
                     </div>
                   )}
                   {video.duration && (
-                    <div className="absolute bottom-2 left-2 bg-black/75 text-white text-xs px-1.5 py-0.5 rounded font-mono">
-                      {formatDuration(video.duration)}
-                    </div>
+                    <div className="top-video-dur">{parseDur(video.duration)}</div>
                   )}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                    <ExternalLink className="h-6 w-6 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow" />
-                  </div>
                 </div>
-
-                {/* Info */}
-                <div className="p-3 space-y-1.5">
-                  <p className="text-sm font-medium text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
-                    {video.title}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs text-muted-foreground truncate max-w-[70%]">{video.channelTitle}</p>
+                <div className="top-video-info">
+                  <p className="top-video-title">{video.title}</p>
+                  <div className="top-video-meta">
+                    <span className="top-video-channel">{video.channelTitle}</span>
                     {video.likeCount && video.likeCount > 0 && (
-                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <ThumbsUp className="h-3 w-3" />
-                        {formatNumber(video.likeCount)}
+                      <span className="top-video-likes">
+                        <ThumbsUp size={9} />{fmtNum(video.likeCount)}
                       </span>
                     )}
                   </div>
@@ -303,6 +378,6 @@ export default function NicheReportView({ report }: { report: NicheReport }) {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

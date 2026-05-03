@@ -1,78 +1,78 @@
-import React from "react";
 import type { VideoItem } from "@workspace/api-client-react";
-import { Eye, ThumbsUp, MessageSquare, Clock, Calendar } from "lucide-react";
+import { Eye, ThumbsUp } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
-export default function RecentVideos({ videos }: { videos: VideoItem[] }) {
-  const formatNumber = (num?: number) => {
-    if (num === undefined) return "N/A";
-    if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
-    if (num >= 1000) return (num / 1000).toFixed(1) + "K";
-    return num.toString();
-  };
+function parseDuration(pt?: string) {
+  if (!pt) return "";
+  const m = pt.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
+  if (!m) return pt;
+  const h = (m[1] || "").replace("H", "");
+  const min = (m[2] || "").replace("M", "");
+  const s = (m[3] || "").replace("S", "");
+  let res = "";
+  if (h) res += `${h}:`;
+  res += `${min ? min.padStart(2, "0") : "00"}:`;
+  res += `${s ? s.padStart(2, "0") : "00"}`;
+  return res.startsWith("00:") ? res.substring(3) : res;
+}
 
-  const parseDuration = (pt?: string) => {
-    if (!pt) return "";
-    const match = pt.match(/PT(\d+H)?(\d+M)?(\d+S)?/);
-    if (!match) return pt;
-    
-    const h = (match[1] || "").replace("H", "");
-    const m = (match[2] || "").replace("M", "");
-    const s = (match[3] || "").replace("S", "");
-    
-    let res = "";
-    if (h) res += `${h}:`;
-    res += `${m ? m.padStart(2, "0") : "00"}:`;
-    res += `${s ? s.padStart(2, "0") : "00"}`;
-    
-    return res.startsWith("00:") ? res.substring(3) : res;
-  };
+function fmtNum(n?: number) {
+  if (n === undefined) return "—";
+  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + "M";
+  if (n >= 1_000) return (n / 1_000).toFixed(1) + "K";
+  return n.toString();
+}
+
+export default function RecentVideos({ videos, isLoading }: { videos?: VideoItem[]; isLoading?: boolean }) {
+  if (isLoading) {
+    return (
+      <div className="recent-videos-grid">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="recent-video-card" style={{ opacity: 0.4 }}>
+            <div className="recent-video-thumb" style={{ background: "rgba(255,255,255,0.03)" }} />
+            <div className="recent-video-body">
+              <div style={{ height: 10, background: "rgba(255,255,255,0.05)", borderRadius: 4, marginBottom: 6 }} />
+              <div style={{ height: 10, width: "60%", background: "rgba(255,255,255,0.04)", borderRadius: 4 }} />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (!videos || videos.length === 0) {
+    return (
+      <p style={{ color: "rgba(255,255,255,0.25)", fontSize: 13, textAlign: "center", padding: "32px 0" }}>
+        No recent videos found for this niche.
+      </p>
+    );
+  }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className="recent-videos-grid">
       {videos.map((video) => (
-        <a 
-          key={video.videoId} 
+        <a
+          key={video.videoId}
           href={`https://youtube.com/watch?v=${video.videoId}`}
           target="_blank"
           rel="noreferrer"
-          className="group flex flex-col bg-card/30 rounded-xl overflow-hidden border border-border/50 hover:border-primary/50 transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5"
+          className="recent-video-card"
         >
-          {/* Thumbnail area */}
-          <div className="relative aspect-video bg-muted overflow-hidden">
-            <img 
-              src={video.thumbnailUrl} 
-              alt={video.title}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              loading="lazy"
-            />
+          <div className="recent-video-thumb">
+            <img src={video.thumbnailUrl} alt={video.title} loading="lazy" />
             {video.duration && (
-              <div className="absolute bottom-2 right-2 bg-black/80 backdrop-blur-sm text-white px-1.5 py-0.5 text-xs font-mono rounded">
-                {parseDuration(video.duration)}
-              </div>
+              <div className="recent-video-dur">{parseDuration(video.duration)}</div>
             )}
           </div>
-          
-          {/* Content area */}
-          <div className="p-4 flex flex-col flex-1">
-            <h3 className="font-semibold text-sm line-clamp-2 leading-snug mb-2 group-hover:text-primary transition-colors">
-              {video.title}
-            </h3>
-            
-            <div className="mt-auto space-y-3">
-              <p className="text-sm text-muted-foreground truncate">{video.channelTitle}</p>
-              
-              <div className="flex items-center justify-between text-xs text-muted-foreground/80 font-mono">
-                <div className="flex items-center gap-3">
-                  <span className="flex items-center gap-1">
-                    <Eye className="h-3 w-3" /> {formatNumber(video.viewCount)}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <ThumbsUp className="h-3 w-3" /> {formatNumber(video.likeCount)}
-                  </span>
-                </div>
-                <span>{formatDistanceToNow(new Date(video.publishedAt), { addSuffix: true })}</span>
+          <div className="recent-video-body">
+            <p className="recent-video-title">{video.title}</p>
+            <p className="recent-video-channel">{video.channelTitle}</p>
+            <div className="recent-video-stats">
+              <div style={{ display: "flex", gap: 10 }}>
+                <span className="recent-stat"><Eye size={9} />{fmtNum(video.viewCount)}</span>
+                <span className="recent-stat"><ThumbsUp size={9} />{fmtNum(video.likeCount)}</span>
               </div>
+              <span>{formatDistanceToNow(new Date(video.publishedAt), { addSuffix: true })}</span>
             </div>
           </div>
         </a>
