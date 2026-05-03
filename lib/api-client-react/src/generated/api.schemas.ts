@@ -68,6 +68,129 @@ export interface RecentVideosResponse {
   videos: VideoItem[];
 }
 
+export interface KeywordResearchBody {
+  keyword: string;
+}
+
+export interface TitleItem {
+  title: string;
+  style: string;
+  ctrScore: number;
+}
+
+export type KeywordResearchReportRelatedKeywordsItem = {
+  keyword: string;
+  score: number;
+  competition: string;
+};
+
+export interface KeywordResearchReport {
+  keyword: string;
+  /** 0-100 overall keyword score */
+  overallScore: number;
+  /** 0-100 estimated search volume score */
+  volumeScore: number;
+  /** 0-100 competition level (higher = more competition) */
+  competitionScore: number;
+  searchIntent: string;
+  relatedKeywords: KeywordResearchReportRelatedKeywordsItem[];
+  contentAngles: string[];
+  bestTitleFormulas: string[];
+  topVideos: VideoItem[];
+  analyzedAt: string;
+}
+
+export interface GenerateTitlesBody {
+  topic: string;
+  niche?: string;
+}
+
+export interface GenerateTitlesResponse {
+  topic: string;
+  titles: TitleItem[];
+}
+
+export interface GenerateTagsBody {
+  topic: string;
+  videoTitle?: string;
+}
+
+export interface GenerateTagsResponse {
+  topic: string;
+  primaryTags: string[];
+  secondaryTags: string[];
+  longTailTags: string[];
+}
+
+export interface GenerateDescriptionBody {
+  topic: string;
+  videoTitle: string;
+  keyPoints?: string[];
+}
+
+export interface GenerateDescriptionResponse {
+  topic: string;
+  description: string;
+  hashtags: string[];
+  seoTips: string[];
+}
+
+export interface AnalyzeVideoBody {
+  videoUrl: string;
+}
+
+export interface ScoreBreakdown {
+  score: number;
+  max: number;
+  feedback: string;
+  tips: string[];
+}
+
+export interface VideoAnalysisReport {
+  videoId: string;
+  title: string;
+  channelTitle: string;
+  channelId: string;
+  publishedAt: string;
+  thumbnailUrl: string;
+  viewCount?: number;
+  likeCount?: number;
+  commentCount?: number;
+  duration?: string;
+  tags?: string[];
+  description?: string;
+  seoScore: number;
+  titleScore: ScoreBreakdown;
+  descriptionScore: ScoreBreakdown;
+  tagsScore: ScoreBreakdown;
+  engagementScore: ScoreBreakdown;
+  recommendations: string[];
+  improvedTitle: string;
+  analyzedAt: string;
+}
+
+export interface FindTrendsBody {
+  niche: string;
+}
+
+export interface TrendingTopic {
+  topic: string;
+  trendScore: number;
+  momentumScore: number;
+  estimatedViews: string;
+  suggestedTitles: string[];
+  why: string;
+}
+
+export interface TrendReport {
+  niche: string;
+  trends: TrendingTopic[];
+  hotKeywords: string[];
+  emergingSubNiches: string[];
+  topVideos: VideoItem[];
+  analyzedAt: string;
+}
+
 export interface AnalyzeChannelBody {
   /** YouTube channel URL, handle (@name), or channel ID */
   channelUrl: string;

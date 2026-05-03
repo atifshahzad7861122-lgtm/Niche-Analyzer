@@ -5,6 +5,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import AnalyzerPage from "@/pages/Analyzer";
 import ChannelRoadmapPage from "@/pages/ChannelRoadmap";
+import KeywordTool from "@/pages/KeywordTool";
+import AIStudio from "@/pages/AIStudio";
+import VideoAnalyzer from "@/pages/VideoAnalyzer";
+import TrendFinder from "@/pages/TrendFinder";
 import { useEffect } from "react";
 
 const queryClient = new QueryClient();
@@ -14,6 +18,10 @@ function Router() {
     <Switch>
       <Route path="/" component={AnalyzerPage} />
       <Route path="/channel" component={ChannelRoadmapPage} />
+      <Route path="/keyword" component={KeywordTool} />
+      <Route path="/studio" component={AIStudio} />
+      <Route path="/video-analyzer" component={VideoAnalyzer} />
+      <Route path="/trends" component={TrendFinder} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -21,7 +29,6 @@ function Router() {
 
 function App() {
   useEffect(() => {
-    // Force dark mode
     document.documentElement.classList.add("dark");
   }, []);
 

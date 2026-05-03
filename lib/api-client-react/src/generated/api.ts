@@ -19,12 +19,24 @@ import type {
 import type {
   AnalyzeChannelBody,
   AnalyzeNicheBody,
+  AnalyzeVideoBody,
   ChannelRoadmapReport,
   ErrorResponse,
+  FindTrendsBody,
+  GenerateDescriptionBody,
+  GenerateDescriptionResponse,
+  GenerateTagsBody,
+  GenerateTagsResponse,
+  GenerateTitlesBody,
+  GenerateTitlesResponse,
   GetRecentVideosParams,
   HealthStatus,
+  KeywordResearchBody,
+  KeywordResearchReport,
   NicheReport,
   RecentVideosResponse,
+  TrendReport,
+  VideoAnalysisReport,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -283,6 +295,522 @@ export const useAnalyzeChannel = <
   TContext
 > => {
   return useMutation(getAnalyzeChannelMutationOptions(options));
+};
+
+/**
+ * @summary Research a YouTube keyword with scoring
+ */
+export const getResearchKeywordUrl = () => {
+  return `/api/keyword/research`;
+};
+
+export const researchKeyword = async (
+  keywordResearchBody: KeywordResearchBody,
+  options?: RequestInit,
+): Promise<KeywordResearchReport> => {
+  return customFetch<KeywordResearchReport>(getResearchKeywordUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(keywordResearchBody),
+  });
+};
+
+export const getResearchKeywordMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof researchKeyword>>,
+    TError,
+    { data: BodyType<KeywordResearchBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof researchKeyword>>,
+  TError,
+  { data: BodyType<KeywordResearchBody> },
+  TContext
+> => {
+  const mutationKey = ["researchKeyword"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof researchKeyword>>,
+    { data: BodyType<KeywordResearchBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return researchKeyword(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ResearchKeywordMutationResult = NonNullable<
+  Awaited<ReturnType<typeof researchKeyword>>
+>;
+export type ResearchKeywordMutationBody = BodyType<KeywordResearchBody>;
+export type ResearchKeywordMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Research a YouTube keyword with scoring
+ */
+export const useResearchKeyword = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof researchKeyword>>,
+    TError,
+    { data: BodyType<KeywordResearchBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof researchKeyword>>,
+  TError,
+  { data: BodyType<KeywordResearchBody> },
+  TContext
+> => {
+  return useMutation(getResearchKeywordMutationOptions(options));
+};
+
+/**
+ * @summary Generate AI-powered YouTube video titles
+ */
+export const getGenerateTitlesUrl = () => {
+  return `/api/tools/generate-titles`;
+};
+
+export const generateTitles = async (
+  generateTitlesBody: GenerateTitlesBody,
+  options?: RequestInit,
+): Promise<GenerateTitlesResponse> => {
+  return customFetch<GenerateTitlesResponse>(getGenerateTitlesUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateTitlesBody),
+  });
+};
+
+export const getGenerateTitlesMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateTitles>>,
+    TError,
+    { data: BodyType<GenerateTitlesBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateTitles>>,
+  TError,
+  { data: BodyType<GenerateTitlesBody> },
+  TContext
+> => {
+  const mutationKey = ["generateTitles"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateTitles>>,
+    { data: BodyType<GenerateTitlesBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateTitles(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateTitlesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateTitles>>
+>;
+export type GenerateTitlesMutationBody = BodyType<GenerateTitlesBody>;
+export type GenerateTitlesMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate AI-powered YouTube video titles
+ */
+export const useGenerateTitles = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateTitles>>,
+    TError,
+    { data: BodyType<GenerateTitlesBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateTitles>>,
+  TError,
+  { data: BodyType<GenerateTitlesBody> },
+  TContext
+> => {
+  return useMutation(getGenerateTitlesMutationOptions(options));
+};
+
+/**
+ * @summary Generate relevant YouTube tags for a video
+ */
+export const getGenerateTagsUrl = () => {
+  return `/api/tools/generate-tags`;
+};
+
+export const generateTags = async (
+  generateTagsBody: GenerateTagsBody,
+  options?: RequestInit,
+): Promise<GenerateTagsResponse> => {
+  return customFetch<GenerateTagsResponse>(getGenerateTagsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateTagsBody),
+  });
+};
+
+export const getGenerateTagsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateTags>>,
+    TError,
+    { data: BodyType<GenerateTagsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateTags>>,
+  TError,
+  { data: BodyType<GenerateTagsBody> },
+  TContext
+> => {
+  const mutationKey = ["generateTags"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateTags>>,
+    { data: BodyType<GenerateTagsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateTags(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateTagsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateTags>>
+>;
+export type GenerateTagsMutationBody = BodyType<GenerateTagsBody>;
+export type GenerateTagsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate relevant YouTube tags for a video
+ */
+export const useGenerateTags = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateTags>>,
+    TError,
+    { data: BodyType<GenerateTagsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateTags>>,
+  TError,
+  { data: BodyType<GenerateTagsBody> },
+  TContext
+> => {
+  return useMutation(getGenerateTagsMutationOptions(options));
+};
+
+/**
+ * @summary Generate an AI-optimized YouTube video description
+ */
+export const getGenerateDescriptionUrl = () => {
+  return `/api/tools/generate-description`;
+};
+
+export const generateDescription = async (
+  generateDescriptionBody: GenerateDescriptionBody,
+  options?: RequestInit,
+): Promise<GenerateDescriptionResponse> => {
+  return customFetch<GenerateDescriptionResponse>(getGenerateDescriptionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(generateDescriptionBody),
+  });
+};
+
+export const getGenerateDescriptionMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateDescription>>,
+    TError,
+    { data: BodyType<GenerateDescriptionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateDescription>>,
+  TError,
+  { data: BodyType<GenerateDescriptionBody> },
+  TContext
+> => {
+  const mutationKey = ["generateDescription"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateDescription>>,
+    { data: BodyType<GenerateDescriptionBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return generateDescription(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateDescriptionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateDescription>>
+>;
+export type GenerateDescriptionMutationBody = BodyType<GenerateDescriptionBody>;
+export type GenerateDescriptionMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate an AI-optimized YouTube video description
+ */
+export const useGenerateDescription = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateDescription>>,
+    TError,
+    { data: BodyType<GenerateDescriptionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateDescription>>,
+  TError,
+  { data: BodyType<GenerateDescriptionBody> },
+  TContext
+> => {
+  return useMutation(getGenerateDescriptionMutationOptions(options));
+};
+
+/**
+ * @summary Analyze a YouTube video's SEO and performance
+ */
+export const getAnalyzeVideoUrl = () => {
+  return `/api/video/analyze`;
+};
+
+export const analyzeVideo = async (
+  analyzeVideoBody: AnalyzeVideoBody,
+  options?: RequestInit,
+): Promise<VideoAnalysisReport> => {
+  return customFetch<VideoAnalysisReport>(getAnalyzeVideoUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeVideoBody),
+  });
+};
+
+export const getAnalyzeVideoMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeVideo>>,
+    TError,
+    { data: BodyType<AnalyzeVideoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeVideo>>,
+  TError,
+  { data: BodyType<AnalyzeVideoBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeVideo"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeVideo>>,
+    { data: BodyType<AnalyzeVideoBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeVideo(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeVideoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeVideo>>
+>;
+export type AnalyzeVideoMutationBody = BodyType<AnalyzeVideoBody>;
+export type AnalyzeVideoMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Analyze a YouTube video's SEO and performance
+ */
+export const useAnalyzeVideo = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeVideo>>,
+    TError,
+    { data: BodyType<AnalyzeVideoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeVideo>>,
+  TError,
+  { data: BodyType<AnalyzeVideoBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeVideoMutationOptions(options));
+};
+
+/**
+ * @summary Find trending topics in a YouTube niche
+ */
+export const getFindTrendsUrl = () => {
+  return `/api/trends/find`;
+};
+
+export const findTrends = async (
+  findTrendsBody: FindTrendsBody,
+  options?: RequestInit,
+): Promise<TrendReport> => {
+  return customFetch<TrendReport>(getFindTrendsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(findTrendsBody),
+  });
+};
+
+export const getFindTrendsMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof findTrends>>,
+    TError,
+    { data: BodyType<FindTrendsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof findTrends>>,
+  TError,
+  { data: BodyType<FindTrendsBody> },
+  TContext
+> => {
+  const mutationKey = ["findTrends"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof findTrends>>,
+    { data: BodyType<FindTrendsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return findTrends(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type FindTrendsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof findTrends>>
+>;
+export type FindTrendsMutationBody = BodyType<FindTrendsBody>;
+export type FindTrendsMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Find trending topics in a YouTube niche
+ */
+export const useFindTrends = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof findTrends>>,
+    TError,
+    { data: BodyType<FindTrendsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof findTrends>>,
+  TError,
+  { data: BodyType<FindTrendsBody> },
+  TContext
+> => {
+  return useMutation(getFindTrendsMutationOptions(options));
 };
 
 /**

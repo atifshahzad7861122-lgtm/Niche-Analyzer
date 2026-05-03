@@ -13,6 +13,14 @@ tags:
     description: YouTube niche analysis operations
   - name: channel
     description: YouTube channel roadmap operations
+  - name: keyword
+    description: Keyword research and scoring
+  - name: tools
+    description: AI content generation tools
+  - name: video
+    description: Video SEO analysis
+  - name: trends
+    description: YouTube trend discovery
 paths:
   /healthz:
     get:
@@ -90,6 +98,162 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /keyword/research:
+    post:
+      operationId: researchKeyword
+      tags: [keyword]
+      summary: Research a YouTube keyword with scoring
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeywordResearchBody"
+      responses:
+        "200":
+          description: Keyword research report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeywordResearchReport"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tools/generate-titles:
+    post:
+      operationId: generateTitles
+      tags: [tools]
+      summary: Generate AI-powered YouTube video titles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateTitlesBody"
+      responses:
+        "200":
+          description: Generated titles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateTitlesResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tools/generate-tags:
+    post:
+      operationId: generateTags
+      tags: [tools]
+      summary: Generate relevant YouTube tags for a video
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateTagsBody"
+      responses:
+        "200":
+          description: Generated tags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateTagsResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tools/generate-description:
+    post:
+      operationId: generateDescription
+      tags: [tools]
+      summary: Generate an AI-optimized YouTube video description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateDescriptionBody"
+      responses:
+        "200":
+          description: Generated description
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GenerateDescriptionResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /video/analyze:
+    post:
+      operationId: analyzeVideo
+      tags: [video]
+      summary: Analyze a YouTube video's SEO and performance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeVideoBody"
+      responses:
+        "200":
+          description: Video analysis report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoAnalysisReport"
+        "404":
+          description: Video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /trends/find:
+    post:
+      operationId: findTrends
+      tags: [trends]
+      summary: Find trending topics in a YouTube niche
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FindTrendsBody"
+      responses:
+        "200":
+          description: Trending topics report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrendReport"
         "500":
           description: Server error
           content:
@@ -283,6 +447,301 @@ components:
         - channelId
         - publishedAt
         - thumbnailUrl
+
+    KeywordResearchBody:
+      type: object
+      properties:
+        keyword:
+          type: string
+      required: [keyword]
+
+    TitleItem:
+      type: object
+      properties:
+        title:
+          type: string
+        style:
+          type: string
+        ctrScore:
+          type: integer
+      required: [title, style, ctrScore]
+
+    KeywordResearchReport:
+      type: object
+      properties:
+        keyword:
+          type: string
+        overallScore:
+          type: integer
+          description: 0-100 overall keyword score
+        volumeScore:
+          type: integer
+          description: 0-100 estimated search volume score
+        competitionScore:
+          type: integer
+          description: 0-100 competition level (higher = more competition)
+        searchIntent:
+          type: string
+        relatedKeywords:
+          type: array
+          items:
+            type: object
+            properties:
+              keyword:
+                type: string
+              score:
+                type: integer
+              competition:
+                type: string
+            required: [keyword, score, competition]
+        contentAngles:
+          type: array
+          items:
+            type: string
+        bestTitleFormulas:
+          type: array
+          items:
+            type: string
+        topVideos:
+          type: array
+          items:
+            $ref: "#/components/schemas/VideoItem"
+        analyzedAt:
+          type: string
+          format: date-time
+      required:
+        - keyword
+        - overallScore
+        - volumeScore
+        - competitionScore
+        - searchIntent
+        - relatedKeywords
+        - contentAngles
+        - bestTitleFormulas
+        - topVideos
+        - analyzedAt
+
+    GenerateTitlesBody:
+      type: object
+      properties:
+        topic:
+          type: string
+        niche:
+          type: string
+      required: [topic]
+
+    GenerateTitlesResponse:
+      type: object
+      properties:
+        topic:
+          type: string
+        titles:
+          type: array
+          items:
+            $ref: "#/components/schemas/TitleItem"
+      required: [topic, titles]
+
+    GenerateTagsBody:
+      type: object
+      properties:
+        topic:
+          type: string
+        videoTitle:
+          type: string
+      required: [topic]
+
+    GenerateTagsResponse:
+      type: object
+      properties:
+        topic:
+          type: string
+        primaryTags:
+          type: array
+          items:
+            type: string
+        secondaryTags:
+          type: array
+          items:
+            type: string
+        longTailTags:
+          type: array
+          items:
+            type: string
+      required: [topic, primaryTags, secondaryTags, longTailTags]
+
+    GenerateDescriptionBody:
+      type: object
+      properties:
+        topic:
+          type: string
+        videoTitle:
+          type: string
+        keyPoints:
+          type: array
+          items:
+            type: string
+      required: [topic, videoTitle]
+
+    GenerateDescriptionResponse:
+      type: object
+      properties:
+        topic:
+          type: string
+        description:
+          type: string
+        hashtags:
+          type: array
+          items:
+            type: string
+        seoTips:
+          type: array
+          items:
+            type: string
+      required: [topic, description, hashtags, seoTips]
+
+    AnalyzeVideoBody:
+      type: object
+      properties:
+        videoUrl:
+          type: string
+      required: [videoUrl]
+
+    ScoreBreakdown:
+      type: object
+      properties:
+        score:
+          type: integer
+        max:
+          type: integer
+        feedback:
+          type: string
+        tips:
+          type: array
+          items:
+            type: string
+      required: [score, max, feedback, tips]
+
+    VideoAnalysisReport:
+      type: object
+      properties:
+        videoId:
+          type: string
+        title:
+          type: string
+        channelTitle:
+          type: string
+        channelId:
+          type: string
+        publishedAt:
+          type: string
+        thumbnailUrl:
+          type: string
+        viewCount:
+          type: integer
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+        duration:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        description:
+          type: string
+        seoScore:
+          type: integer
+        titleScore:
+          $ref: "#/components/schemas/ScoreBreakdown"
+        descriptionScore:
+          $ref: "#/components/schemas/ScoreBreakdown"
+        tagsScore:
+          $ref: "#/components/schemas/ScoreBreakdown"
+        engagementScore:
+          $ref: "#/components/schemas/ScoreBreakdown"
+        recommendations:
+          type: array
+          items:
+            type: string
+        improvedTitle:
+          type: string
+        analyzedAt:
+          type: string
+          format: date-time
+      required:
+        - videoId
+        - title
+        - channelTitle
+        - channelId
+        - publishedAt
+        - thumbnailUrl
+        - seoScore
+        - titleScore
+        - descriptionScore
+        - tagsScore
+        - engagementScore
+        - recommendations
+        - improvedTitle
+        - analyzedAt
+
+    FindTrendsBody:
+      type: object
+      properties:
+        niche:
+          type: string
+      required: [niche]
+
+    TrendingTopic:
+      type: object
+      properties:
+        topic:
+          type: string
+        trendScore:
+          type: integer
+        momentumScore:
+          type: integer
+        estimatedViews:
+          type: string
+        suggestedTitles:
+          type: array
+          items:
+            type: string
+        why:
+          type: string
+      required: [topic, trendScore, momentumScore, estimatedViews, suggestedTitles, why]
+
+    TrendReport:
+      type: object
+      properties:
+        niche:
+          type: string
+        trends:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendingTopic"
+        hotKeywords:
+          type: array
+          items:
+            type: string
+        emergingSubNiches:
+          type: array
+          items:
+            type: string
+        topVideos:
+          type: array
+          items:
+            $ref: "#/components/schemas/VideoItem"
+        analyzedAt:
+          type: string
+          format: date-time
+      required:
+        - niche
+        - trends
+        - hotKeywords
+        - emergingSubNiches
+        - topVideos
+        - analyzedAt
 
     AnalyzeChannelBody:
       type: object

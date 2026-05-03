@@ -124,6 +124,189 @@ export const AnalyzeChannelResponse = zod.object({
 });
 
 /**
+ * @summary Research a YouTube keyword with scoring
+ */
+export const ResearchKeywordBody = zod.object({
+  keyword: zod.string(),
+});
+
+export const ResearchKeywordResponse = zod.object({
+  keyword: zod.string(),
+  overallScore: zod.number().describe("0-100 overall keyword score"),
+  volumeScore: zod.number().describe("0-100 estimated search volume score"),
+  competitionScore: zod
+    .number()
+    .describe("0-100 competition level (higher = more competition)"),
+  searchIntent: zod.string(),
+  relatedKeywords: zod.array(
+    zod.object({
+      keyword: zod.string(),
+      score: zod.number(),
+      competition: zod.string(),
+    }),
+  ),
+  contentAngles: zod.array(zod.string()),
+  bestTitleFormulas: zod.array(zod.string()),
+  topVideos: zod.array(
+    zod.object({
+      videoId: zod.string(),
+      title: zod.string(),
+      channelTitle: zod.string(),
+      channelId: zod.string(),
+      publishedAt: zod.coerce.date(),
+      thumbnailUrl: zod.string(),
+      viewCount: zod.number().optional(),
+      likeCount: zod.number().optional(),
+      commentCount: zod.number().optional(),
+      duration: zod.string().optional(),
+      description: zod.string().optional(),
+      subscriberCount: zod.number().optional(),
+    }),
+  ),
+  analyzedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Generate AI-powered YouTube video titles
+ */
+export const GenerateTitlesBody = zod.object({
+  topic: zod.string(),
+  niche: zod.string().optional(),
+});
+
+export const GenerateTitlesResponse = zod.object({
+  topic: zod.string(),
+  titles: zod.array(
+    zod.object({
+      title: zod.string(),
+      style: zod.string(),
+      ctrScore: zod.number(),
+    }),
+  ),
+});
+
+/**
+ * @summary Generate relevant YouTube tags for a video
+ */
+export const GenerateTagsBody = zod.object({
+  topic: zod.string(),
+  videoTitle: zod.string().optional(),
+});
+
+export const GenerateTagsResponse = zod.object({
+  topic: zod.string(),
+  primaryTags: zod.array(zod.string()),
+  secondaryTags: zod.array(zod.string()),
+  longTailTags: zod.array(zod.string()),
+});
+
+/**
+ * @summary Generate an AI-optimized YouTube video description
+ */
+export const GenerateDescriptionBody = zod.object({
+  topic: zod.string(),
+  videoTitle: zod.string(),
+  keyPoints: zod.array(zod.string()).optional(),
+});
+
+export const GenerateDescriptionResponse = zod.object({
+  topic: zod.string(),
+  description: zod.string(),
+  hashtags: zod.array(zod.string()),
+  seoTips: zod.array(zod.string()),
+});
+
+/**
+ * @summary Analyze a YouTube video's SEO and performance
+ */
+export const AnalyzeVideoBody = zod.object({
+  videoUrl: zod.string(),
+});
+
+export const AnalyzeVideoResponse = zod.object({
+  videoId: zod.string(),
+  title: zod.string(),
+  channelTitle: zod.string(),
+  channelId: zod.string(),
+  publishedAt: zod.string(),
+  thumbnailUrl: zod.string(),
+  viewCount: zod.number().optional(),
+  likeCount: zod.number().optional(),
+  commentCount: zod.number().optional(),
+  duration: zod.string().optional(),
+  tags: zod.array(zod.string()).optional(),
+  description: zod.string().optional(),
+  seoScore: zod.number(),
+  titleScore: zod.object({
+    score: zod.number(),
+    max: zod.number(),
+    feedback: zod.string(),
+    tips: zod.array(zod.string()),
+  }),
+  descriptionScore: zod.object({
+    score: zod.number(),
+    max: zod.number(),
+    feedback: zod.string(),
+    tips: zod.array(zod.string()),
+  }),
+  tagsScore: zod.object({
+    score: zod.number(),
+    max: zod.number(),
+    feedback: zod.string(),
+    tips: zod.array(zod.string()),
+  }),
+  engagementScore: zod.object({
+    score: zod.number(),
+    max: zod.number(),
+    feedback: zod.string(),
+    tips: zod.array(zod.string()),
+  }),
+  recommendations: zod.array(zod.string()),
+  improvedTitle: zod.string(),
+  analyzedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Find trending topics in a YouTube niche
+ */
+export const FindTrendsBody = zod.object({
+  niche: zod.string(),
+});
+
+export const FindTrendsResponse = zod.object({
+  niche: zod.string(),
+  trends: zod.array(
+    zod.object({
+      topic: zod.string(),
+      trendScore: zod.number(),
+      momentumScore: zod.number(),
+      estimatedViews: zod.string(),
+      suggestedTitles: zod.array(zod.string()),
+      why: zod.string(),
+    }),
+  ),
+  hotKeywords: zod.array(zod.string()),
+  emergingSubNiches: zod.array(zod.string()),
+  topVideos: zod.array(
+    zod.object({
+      videoId: zod.string(),
+      title: zod.string(),
+      channelTitle: zod.string(),
+      channelId: zod.string(),
+      publishedAt: zod.coerce.date(),
+      thumbnailUrl: zod.string(),
+      viewCount: zod.number().optional(),
+      likeCount: zod.number().optional(),
+      commentCount: zod.number().optional(),
+      duration: zod.string().optional(),
+      description: zod.string().optional(),
+      subscriberCount: zod.number().optional(),
+    }),
+  ),
+  analyzedAt: zod.coerce.date(),
+});
+
+/**
  * Fetches recently uploaded videos from YouTube for a given search keyword
  * @summary Get recent videos for a niche keyword
  */
