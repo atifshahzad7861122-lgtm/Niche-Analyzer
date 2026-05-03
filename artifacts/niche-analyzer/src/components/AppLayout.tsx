@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
-import { Youtube } from "lucide-react";
+import { Youtube, Sparkles } from "lucide-react";
 import "../niche-3d.css";
 
 const NAV_ITEMS = [
@@ -89,6 +89,35 @@ export default function AppLayout({
           <NavBar activePath={activePath} />
         </motion.header>
         {children}
+
+        {/* Branding footer */}
+        <motion.footer
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.6, duration: 0.5 }}
+          style={{
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+            padding: "18px 20px 22px",
+            borderTop: "1px solid rgba(255,255,255,0.05)",
+            marginTop: 8,
+          }}
+        >
+          <Sparkles size={12} style={{ color: "#f5c518", opacity: 0.85 }} />
+          <span style={{ fontSize: 11.5, color: "#475569", letterSpacing: "0.03em" }}>
+            Powered by{" "}
+            <span style={{
+              background: "linear-gradient(90deg, #f5c518, #ff8c00)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              fontWeight: 700,
+            }}>
+              AI
+            </span>
+            {" "}with{" "}
+            <span style={{ color: "#94a3b8", fontWeight: 600 }}>Atif</span>
+          </span>
+          <Sparkles size={12} style={{ color: "#f5c518", opacity: 0.85 }} />
+        </motion.footer>
       </div>
     </div>
   );
