@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import type { NicheReport } from "@workspace/api-client-react";
 import {
@@ -6,39 +6,17 @@ import {
   BarChart3, Lightbulb, Trophy, Layers, ThumbsUp,
 } from "lucide-react";
 
-function Card3D({ children, className = "", delay = 0, tiltable = false }: {
+function Card3D({ children, className = "", delay = 0 }: {
   children: React.ReactNode;
   className?: string;
   delay?: number;
-  tiltable?: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!tiltable || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    const cx = e.clientX - rect.left - rect.width / 2;
-    const cy = e.clientY - rect.top - rect.height / 2;
-    setTilt({ x: (cy / 50) * -8, y: (cx / 50) * 8 });
-  };
-  const handleMouseLeave = () => setTilt({ x: 0, y: 0 });
-
   return (
     <motion.div
-      ref={ref}
       className={`glass-card ${className}`}
       initial={{ opacity: 0, y: 36, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.6, delay, ease: [0.16, 1, 0.3, 1] }}
-      style={{
-        rotateX: tiltable ? tilt.x : 0,
-        rotateY: tiltable ? tilt.y : 0,
-        transformPerspective: 800,
-        transition: "box-shadow 0.2s",
-      }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
     >
       {children}
     </motion.div>
@@ -172,7 +150,7 @@ export default function NicheReportView({ report }: { report: NicheReport }) {
       <div className="main-grid">
         {/* Col 1 — Competition + Channels */}
         <div className="grid-col">
-          <Card3D delay={0.1} tiltable>
+          <Card3D delay={0.1}>
             <div className="card-header">
               <Target size={14} className="card-icon" />
               <span>Competition</span>
@@ -185,7 +163,7 @@ export default function NicheReportView({ report }: { report: NicheReport }) {
             <LevelBar level={report.monetizationPotential} delay={1.2} />
           </Card3D>
 
-          <Card3D delay={0.2} tiltable>
+          <Card3D delay={0.2}>
             <div className="card-header">
               <Users size={14} className="card-icon" />
               <span>Channel Breakdown</span>
@@ -221,7 +199,7 @@ export default function NicheReportView({ report }: { report: NicheReport }) {
 
         {/* Col 2 — Video Ideas */}
         <div className="grid-col">
-          <Card3D delay={0.15} className="ideas-card" tiltable>
+          <Card3D delay={0.15} className="ideas-card">
             <div className="card-header">
               <Lightbulb size={14} className="card-icon yellow" />
               <span>10 Video Ideas</span>
@@ -247,7 +225,7 @@ export default function NicheReportView({ report }: { report: NicheReport }) {
 
         {/* Col 3 — Sub-niches + Verdict */}
         <div className="grid-col">
-          <Card3D delay={0.2} tiltable>
+          <Card3D delay={0.2}>
             <div className="card-header">
               <Star size={14} className="card-icon yellow" />
               <span>Top Sub-Niches</span>
@@ -278,7 +256,7 @@ export default function NicheReportView({ report }: { report: NicheReport }) {
             </div>
           </Card3D>
 
-          <Card3D delay={0.3} tiltable>
+          <Card3D delay={0.3}>
             <div className="card-header">
               <Trophy size={14} className="card-icon yellow" />
               <span>Final Verdict</span>
