@@ -191,6 +191,67 @@ export interface TrendReport {
   analyzedAt: string;
 }
 
+export interface NicheBlueprintChannelStudy {
+  name: string;
+  handle: string;
+  why: string;
+}
+
+export interface NicheBlueprint {
+  channelConcept: string;
+  targetAudience: string;
+  contentFormat: string;
+  postingSchedule: string;
+  firstVideoIdeas: string[];
+  titleFormulas: string[];
+  thumbnailStrategy: string;
+  monetizationPath: string;
+  timeToFirstRevenue: string;
+  channelsToStudy: NicheBlueprintChannelStudy[];
+  quickWins: string[];
+}
+
+export interface TrendingNicheTopVideo {
+  videoId: string;
+  title: string;
+  channelTitle: string;
+  channelId: string;
+  thumbnailUrl: string;
+  viewCount: number;
+  likeCount?: number;
+  publishedAt: string;
+  duration?: string;
+  vph: number;
+  categoryId?: string;
+}
+
+export interface TrendingNicheItem {
+  nicheId: string;
+  nicheName: string;
+  category: string;
+  /** 0-100 computed from real VPH, total views, upload velocity */
+  trendScore: number;
+  /** 0-100 based on views-per-hour of top videos */
+  momentumScore: number;
+  totalViewsLast7Days: number;
+  uploadsLast7Days: number;
+  avgVph: number;
+  peakVph: number;
+  /** low | medium | high | very high */
+  competitionLevel: string;
+  avgSubscribersOfTopChannels: number;
+  whyTrending: string;
+  topVideos: TrendingNicheTopVideo[];
+  blueprint: NicheBlueprint;
+}
+
+export interface TrendingNichesReport {
+  niches: TrendingNicheItem[];
+  totalVideosScanned: number;
+  region: string;
+  scannedAt: string;
+}
+
 export interface FindChannelOutliersBody {
   channelUrl: string;
 }
@@ -314,6 +375,10 @@ export interface ErrorResponse {
   error: string;
   message: string;
 }
+
+export type GetTrendingNichesParams = {
+  region?: string;
+};
 
 export type GetRecentVideosParams = {
   /**

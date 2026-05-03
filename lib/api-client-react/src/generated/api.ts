@@ -32,12 +32,14 @@ import type {
   GenerateTitlesBody,
   GenerateTitlesResponse,
   GetRecentVideosParams,
+  GetTrendingNichesParams,
   HealthStatus,
   KeywordResearchBody,
   KeywordResearchReport,
   NicheReport,
   RecentVideosResponse,
   TrendReport,
+  TrendingNichesReport,
   VideoAnalysisReport,
 } from "./api.schemas";
 
@@ -814,6 +816,103 @@ export const useFindChannelOutliers = <
 > => {
   return useMutation(getFindChannelOutliersMutationOptions(options));
 };
+
+/**
+ * @summary Discover real-time trending niches blowing up in the last 7 days
+ */
+export const getGetTrendingNichesUrl = (params?: GetTrendingNichesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/trends/niches?${stringifiedParams}`
+    : `/api/trends/niches`;
+};
+
+export const getTrendingNiches = async (
+  params?: GetTrendingNichesParams,
+  options?: RequestInit,
+): Promise<TrendingNichesReport> => {
+  return customFetch<TrendingNichesReport>(getGetTrendingNichesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetTrendingNichesQueryKey = (
+  params?: GetTrendingNichesParams,
+) => {
+  return [`/api/trends/niches`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetTrendingNichesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getTrendingNiches>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetTrendingNichesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTrendingNiches>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetTrendingNichesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getTrendingNiches>>
+  > = ({ signal }) => getTrendingNiches(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getTrendingNiches>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetTrendingNichesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getTrendingNiches>>
+>;
+export type GetTrendingNichesQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Discover real-time trending niches blowing up in the last 7 days
+ */
+
+export function useGetTrendingNiches<
+  TData = Awaited<ReturnType<typeof getTrendingNiches>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetTrendingNichesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getTrendingNiches>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetTrendingNichesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Find trending topics in a YouTube niche

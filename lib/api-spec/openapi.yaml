@@ -267,6 +267,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /trends/niches:
+    get:
+      operationId: getTrendingNiches
+      tags: [trends]
+      summary: Discover real-time trending niches blowing up in the last 7 days
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+            default: US
+      responses:
+        "200":
+          description: Trending niches report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrendingNichesReport"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /trends/find:
     post:
       operationId: findTrends
@@ -773,6 +798,159 @@ components:
         - emergingSubNiches
         - topVideos
         - analyzedAt
+
+    NicheBlueprintChannelStudy:
+      type: object
+      properties:
+        name:
+          type: string
+        handle:
+          type: string
+        why:
+          type: string
+      required: [name, handle, why]
+
+    NicheBlueprint:
+      type: object
+      properties:
+        channelConcept:
+          type: string
+        targetAudience:
+          type: string
+        contentFormat:
+          type: string
+        postingSchedule:
+          type: string
+        firstVideoIdeas:
+          type: array
+          items:
+            type: string
+        titleFormulas:
+          type: array
+          items:
+            type: string
+        thumbnailStrategy:
+          type: string
+        monetizationPath:
+          type: string
+        timeToFirstRevenue:
+          type: string
+        channelsToStudy:
+          type: array
+          items:
+            $ref: "#/components/schemas/NicheBlueprintChannelStudy"
+        quickWins:
+          type: array
+          items:
+            type: string
+      required:
+        - channelConcept
+        - targetAudience
+        - contentFormat
+        - postingSchedule
+        - firstVideoIdeas
+        - titleFormulas
+        - thumbnailStrategy
+        - monetizationPath
+        - timeToFirstRevenue
+        - channelsToStudy
+        - quickWins
+
+    TrendingNicheTopVideo:
+      type: object
+      properties:
+        videoId:
+          type: string
+        title:
+          type: string
+        channelTitle:
+          type: string
+        channelId:
+          type: string
+        thumbnailUrl:
+          type: string
+        viewCount:
+          type: integer
+        likeCount:
+          type: integer
+        publishedAt:
+          type: string
+          format: date-time
+        duration:
+          type: string
+        vph:
+          type: number
+        categoryId:
+          type: string
+      required: [videoId, title, channelTitle, channelId, thumbnailUrl, viewCount, publishedAt, vph]
+
+    TrendingNicheItem:
+      type: object
+      properties:
+        nicheId:
+          type: string
+        nicheName:
+          type: string
+        category:
+          type: string
+        trendScore:
+          type: number
+          description: 0-100 computed from real VPH, total views, upload velocity
+        momentumScore:
+          type: number
+          description: 0-100 based on views-per-hour of top videos
+        totalViewsLast7Days:
+          type: integer
+        uploadsLast7Days:
+          type: integer
+        avgVph:
+          type: number
+        peakVph:
+          type: number
+        competitionLevel:
+          type: string
+          description: "low | medium | high | very high"
+        avgSubscribersOfTopChannels:
+          type: integer
+        whyTrending:
+          type: string
+        topVideos:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendingNicheTopVideo"
+        blueprint:
+          $ref: "#/components/schemas/NicheBlueprint"
+      required:
+        - nicheId
+        - nicheName
+        - category
+        - trendScore
+        - momentumScore
+        - totalViewsLast7Days
+        - uploadsLast7Days
+        - avgVph
+        - peakVph
+        - competitionLevel
+        - avgSubscribersOfTopChannels
+        - whyTrending
+        - topVideos
+        - blueprint
+
+    TrendingNichesReport:
+      type: object
+      properties:
+        niches:
+          type: array
+          items:
+            $ref: "#/components/schemas/TrendingNicheItem"
+        totalVideosScanned:
+          type: integer
+        region:
+          type: string
+        scannedAt:
+          type: string
+          format: date-time
+      required: [niches, totalVideosScanned, region, scannedAt]
 
     FindChannelOutliersBody:
       type: object

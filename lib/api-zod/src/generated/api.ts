@@ -349,6 +349,77 @@ export const FindChannelOutliersResponse = zod.object({
 });
 
 /**
+ * @summary Discover real-time trending niches blowing up in the last 7 days
+ */
+export const getTrendingNichesQueryRegionDefault = `US`;
+
+export const GetTrendingNichesQueryParams = zod.object({
+  region: zod.coerce.string().default(getTrendingNichesQueryRegionDefault),
+});
+
+export const GetTrendingNichesResponse = zod.object({
+  niches: zod.array(
+    zod.object({
+      nicheId: zod.string(),
+      nicheName: zod.string(),
+      category: zod.string(),
+      trendScore: zod
+        .number()
+        .describe("0-100 computed from real VPH, total views, upload velocity"),
+      momentumScore: zod
+        .number()
+        .describe("0-100 based on views-per-hour of top videos"),
+      totalViewsLast7Days: zod.number(),
+      uploadsLast7Days: zod.number(),
+      avgVph: zod.number(),
+      peakVph: zod.number(),
+      competitionLevel: zod
+        .string()
+        .describe("low | medium | high | very high"),
+      avgSubscribersOfTopChannels: zod.number(),
+      whyTrending: zod.string(),
+      topVideos: zod.array(
+        zod.object({
+          videoId: zod.string(),
+          title: zod.string(),
+          channelTitle: zod.string(),
+          channelId: zod.string(),
+          thumbnailUrl: zod.string(),
+          viewCount: zod.number(),
+          likeCount: zod.number().optional(),
+          publishedAt: zod.coerce.date(),
+          duration: zod.string().optional(),
+          vph: zod.number(),
+          categoryId: zod.string().optional(),
+        }),
+      ),
+      blueprint: zod.object({
+        channelConcept: zod.string(),
+        targetAudience: zod.string(),
+        contentFormat: zod.string(),
+        postingSchedule: zod.string(),
+        firstVideoIdeas: zod.array(zod.string()),
+        titleFormulas: zod.array(zod.string()),
+        thumbnailStrategy: zod.string(),
+        monetizationPath: zod.string(),
+        timeToFirstRevenue: zod.string(),
+        channelsToStudy: zod.array(
+          zod.object({
+            name: zod.string(),
+            handle: zod.string(),
+            why: zod.string(),
+          }),
+        ),
+        quickWins: zod.array(zod.string()),
+      }),
+    }),
+  ),
+  totalVideosScanned: zod.number(),
+  region: zod.string(),
+  scannedAt: zod.coerce.date(),
+});
+
+/**
  * @summary Find trending topics in a YouTube niche
  */
 export const FindTrendsBody = zod.object({

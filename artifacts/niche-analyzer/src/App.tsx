@@ -10,6 +10,7 @@ import AIStudio from "@/pages/AIStudio";
 import VideoAnalyzer from "@/pages/VideoAnalyzer";
 import TrendFinder from "@/pages/TrendFinder";
 import OutlierFinder from "@/pages/OutlierFinder";
+import TrendingNiches from "@/pages/TrendingNiches";
 import { useEffect } from "react";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ function Router() {
       <Route path="/video-analyzer" component={VideoAnalyzer} />
       <Route path="/trends" component={TrendFinder} />
       <Route path="/outliers" component={OutlierFinder} />
+      <Route path="/trending-niches" component={TrendingNiches} />
       <Route component={NotFound} />
     </Switch>
   );

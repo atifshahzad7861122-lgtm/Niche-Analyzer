@@ -5,6 +5,7 @@ import "../niche-3d.css";
 
 const NAV_ITEMS = [
   { label: "Niche Analyzer", path: "/" },
+  { label: "Trending Niches", path: "/trending-niches" },
   { label: "Channel Roadmap", path: "/channel" },
   { label: "Outlier Finder", path: "/outliers" },
   { label: "Keyword Tool", path: "/keyword" },
