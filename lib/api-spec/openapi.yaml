@@ -11,6 +11,8 @@ tags:
     description: Health operations
   - name: niche
     description: YouTube niche analysis operations
+  - name: channel
+    description: YouTube channel roadmap operations
 paths:
   /healthz:
     get:
@@ -47,6 +49,43 @@ paths:
                 $ref: "#/components/schemas/NicheReport"
         "400":
           description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /channel/analyze:
+    post:
+      operationId: analyzeChannel
+      tags: [channel]
+      summary: Analyze a YouTube channel and generate a growth roadmap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeChannelBody"
+      responses:
+        "200":
+          description: Full channel roadmap report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelRoadmapReport"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Channel not found
           content:
             application/json:
               schema:
@@ -244,6 +283,115 @@ components:
         - channelId
         - publishedAt
         - thumbnailUrl
+
+    AnalyzeChannelBody:
+      type: object
+      properties:
+        channelUrl:
+          type: string
+          description: YouTube channel URL, handle (@name), or channel ID
+      required:
+        - channelUrl
+
+    ChannelRoadmap:
+      type: object
+      properties:
+        summary:
+          type: string
+        niche:
+          type: string
+        currentStrengths:
+          type: array
+          items:
+            type: string
+        contentGaps:
+          type: array
+          items:
+            type: string
+        growthStrategy:
+          type: array
+          items:
+            type: string
+        contentCalendar:
+          type: string
+        monetizationPlan:
+          type: string
+        videoIdeas:
+          type: array
+          items:
+            type: string
+        estimatedGrowthTimeline:
+          type: string
+        finalVerdict:
+          type: string
+      required:
+        - summary
+        - niche
+        - currentStrengths
+        - contentGaps
+        - growthStrategy
+        - contentCalendar
+        - monetizationPlan
+        - videoIdeas
+        - estimatedGrowthTimeline
+        - finalVerdict
+
+    ChannelRoadmapReport:
+      type: object
+      properties:
+        channelId:
+          type: string
+        channelName:
+          type: string
+        handle:
+          type: string
+        description:
+          type: string
+        avatarUrl:
+          type: string
+        subscriberCount:
+          type: integer
+        totalViews:
+          type: integer
+        videoCount:
+          type: integer
+        joinedAt:
+          type: string
+          format: date-time
+        averageViews:
+          type: number
+        averageLikes:
+          type: number
+        averageEngagementRate:
+          type: number
+        uploadFrequency:
+          type: string
+        topVideos:
+          type: array
+          items:
+            $ref: "#/components/schemas/VideoItem"
+        roadmap:
+          $ref: "#/components/schemas/ChannelRoadmap"
+        analyzedAt:
+          type: string
+          format: date-time
+      required:
+        - channelId
+        - channelName
+        - handle
+        - description
+        - avatarUrl
+        - subscriberCount
+        - totalViews
+        - videoCount
+        - joinedAt
+        - averageViews
+        - averageLikes
+        - averageEngagementRate
+        - uploadFrequency
+        - topVideos
+        - roadmap
+        - analyzedAt
 
     ErrorResponse:
       type: object

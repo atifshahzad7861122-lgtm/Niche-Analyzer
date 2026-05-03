@@ -17,7 +17,9 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  AnalyzeChannelBody,
   AnalyzeNicheBody,
+  ChannelRoadmapReport,
   ErrorResponse,
   GetRecentVideosParams,
   HealthStatus,
@@ -195,6 +197,92 @@ export const useAnalyzeNiche = <
   TContext
 > => {
   return useMutation(getAnalyzeNicheMutationOptions(options));
+};
+
+/**
+ * @summary Analyze a YouTube channel and generate a growth roadmap
+ */
+export const getAnalyzeChannelUrl = () => {
+  return `/api/channel/analyze`;
+};
+
+export const analyzeChannel = async (
+  analyzeChannelBody: AnalyzeChannelBody,
+  options?: RequestInit,
+): Promise<ChannelRoadmapReport> => {
+  return customFetch<ChannelRoadmapReport>(getAnalyzeChannelUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeChannelBody),
+  });
+};
+
+export const getAnalyzeChannelMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeChannel>>,
+    TError,
+    { data: BodyType<AnalyzeChannelBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeChannel>>,
+  TError,
+  { data: BodyType<AnalyzeChannelBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeChannel"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeChannel>>,
+    { data: BodyType<AnalyzeChannelBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeChannel(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeChannelMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeChannel>>
+>;
+export type AnalyzeChannelMutationBody = BodyType<AnalyzeChannelBody>;
+export type AnalyzeChannelMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Analyze a YouTube channel and generate a growth roadmap
+ */
+export const useAnalyzeChannel = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeChannel>>,
+    TError,
+    { data: BodyType<AnalyzeChannelBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeChannel>>,
+  TError,
+  { data: BodyType<AnalyzeChannelBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeChannelMutationOptions(options));
 };
 
 /**

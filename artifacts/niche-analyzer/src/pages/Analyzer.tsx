@@ -6,6 +6,33 @@ import NicheReportView from "@/components/NicheReport";
 import RecentVideos from "@/components/RecentVideos";
 import "../niche-3d.css";
 
+function NavTabs({ active }: { active: "niche" | "channel" }) {
+  return (
+    <div style={{ display: "flex", gap: 4, background: "rgba(255,255,255,0.05)", borderRadius: 10, padding: 4, border: "1px solid rgba(255,255,255,0.08)" }}>
+      <a href="/" style={{ textDecoration: "none" }}>
+        <div style={{
+          padding: "6px 16px", borderRadius: 7, fontSize: 13, fontWeight: 600, cursor: "pointer",
+          background: active === "niche" ? "#f5c518" : "transparent",
+          color: active === "niche" ? "#000" : "#94a3b8",
+          transition: "all 0.2s",
+        }}>
+          Niche Analyzer
+        </div>
+      </a>
+      <a href="/channel" style={{ textDecoration: "none" }}>
+        <div style={{
+          padding: "6px 16px", borderRadius: 7, fontSize: 13, fontWeight: 600, cursor: "pointer",
+          background: active === "channel" ? "#f5c518" : "transparent",
+          color: active === "channel" ? "#000" : "#94a3b8",
+          transition: "all 0.2s",
+        }}>
+          Channel Roadmap
+        </div>
+      </a>
+    </div>
+  );
+}
+
 function GridBackground() {
   return (
     <div className="grid-bg">
@@ -79,6 +106,7 @@ export default function AnalyzerPage() {
           initial={{ opacity: 0, y: -16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
+          style={{ flexWrap: "wrap", gap: 12 }}
         >
           <div className="na3d-logo">
             <div className="logo-icon-wrap">
@@ -88,7 +116,9 @@ export default function AnalyzerPage() {
             <span className="logo-badge">AI</span>
           </div>
 
-          <form onSubmit={handleSearch} className="na3d-search-form">
+          <NavTabs active="niche" />
+
+          <form onSubmit={handleSearch} className="na3d-search-form" style={{ flex: "1 1 320px", minWidth: 0 }}>
             <div className="search-glow" />
             <div className="na3d-search">
               <Search size={15} className="search-icon" />

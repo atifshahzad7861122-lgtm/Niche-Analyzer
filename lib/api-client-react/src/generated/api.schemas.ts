@@ -68,6 +68,43 @@ export interface RecentVideosResponse {
   videos: VideoItem[];
 }
 
+export interface AnalyzeChannelBody {
+  /** YouTube channel URL, handle (@name), or channel ID */
+  channelUrl: string;
+}
+
+export interface ChannelRoadmap {
+  summary: string;
+  niche: string;
+  currentStrengths: string[];
+  contentGaps: string[];
+  growthStrategy: string[];
+  contentCalendar: string;
+  monetizationPlan: string;
+  videoIdeas: string[];
+  estimatedGrowthTimeline: string;
+  finalVerdict: string;
+}
+
+export interface ChannelRoadmapReport {
+  channelId: string;
+  channelName: string;
+  handle: string;
+  description: string;
+  avatarUrl: string;
+  subscriberCount: number;
+  totalViews: number;
+  videoCount: number;
+  joinedAt: string;
+  averageViews: number;
+  averageLikes: number;
+  averageEngagementRate: number;
+  uploadFrequency: string;
+  topVideos: VideoItem[];
+  roadmap: ChannelRoadmap;
+  analyzedAt: string;
+}
+
 export interface ErrorResponse {
   error: string;
   message: string;

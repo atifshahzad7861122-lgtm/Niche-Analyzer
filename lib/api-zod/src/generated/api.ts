@@ -70,6 +70,60 @@ export const AnalyzeNicheResponse = zod.object({
 });
 
 /**
+ * @summary Analyze a YouTube channel and generate a growth roadmap
+ */
+export const AnalyzeChannelBody = zod.object({
+  channelUrl: zod
+    .string()
+    .describe("YouTube channel URL, handle (@name), or channel ID"),
+});
+
+export const AnalyzeChannelResponse = zod.object({
+  channelId: zod.string(),
+  channelName: zod.string(),
+  handle: zod.string(),
+  description: zod.string(),
+  avatarUrl: zod.string(),
+  subscriberCount: zod.number(),
+  totalViews: zod.number(),
+  videoCount: zod.number(),
+  joinedAt: zod.coerce.date(),
+  averageViews: zod.number(),
+  averageLikes: zod.number(),
+  averageEngagementRate: zod.number(),
+  uploadFrequency: zod.string(),
+  topVideos: zod.array(
+    zod.object({
+      videoId: zod.string(),
+      title: zod.string(),
+      channelTitle: zod.string(),
+      channelId: zod.string(),
+      publishedAt: zod.coerce.date(),
+      thumbnailUrl: zod.string(),
+      viewCount: zod.number().optional(),
+      likeCount: zod.number().optional(),
+      commentCount: zod.number().optional(),
+      duration: zod.string().optional(),
+      description: zod.string().optional(),
+      subscriberCount: zod.number().optional(),
+    }),
+  ),
+  roadmap: zod.object({
+    summary: zod.string(),
+    niche: zod.string(),
+    currentStrengths: zod.array(zod.string()),
+    contentGaps: zod.array(zod.string()),
+    growthStrategy: zod.array(zod.string()),
+    contentCalendar: zod.string(),
+    monetizationPlan: zod.string(),
+    videoIdeas: zod.array(zod.string()),
+    estimatedGrowthTimeline: zod.string(),
+    finalVerdict: zod.string(),
+  }),
+  analyzedAt: zod.coerce.date(),
+});
+
+/**
  * Fetches recently uploaded videos from YouTube for a given search keyword
  * @summary Get recent videos for a niche keyword
  */

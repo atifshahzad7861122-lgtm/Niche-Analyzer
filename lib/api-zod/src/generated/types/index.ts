@@ -6,7 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analyzeChannelBody";
 export * from "./analyzeNicheBody";
+export * from "./channelRoadmap";
+export * from "./channelRoadmapReport";
 export * from "./errorResponse";
 export * from "./getRecentVideosParams";
 export * from "./healthStatus";

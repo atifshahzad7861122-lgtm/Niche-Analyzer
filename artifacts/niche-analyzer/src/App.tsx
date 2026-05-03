@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import AnalyzerPage from "@/pages/Analyzer";
+import ChannelRoadmapPage from "@/pages/ChannelRoadmap";
 import { useEffect } from "react";
 
 const queryClient = new QueryClient();
@@ -12,6 +13,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={AnalyzerPage} />
+      <Route path="/channel" component={ChannelRoadmapPage} />
       <Route component={NotFound} />
     </Switch>
   );
