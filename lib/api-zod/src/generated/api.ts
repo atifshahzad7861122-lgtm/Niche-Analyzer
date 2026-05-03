@@ -290,6 +290,65 @@ export const AnalyzeVideoResponse = zod.object({
 });
 
 /**
+ * @summary Find outlier videos in a YouTube channel
+ */
+export const FindChannelOutliersBody = zod.object({
+  channelUrl: zod.string(),
+});
+
+export const FindChannelOutliersResponse = zod.object({
+  channelId: zod.string(),
+  channelName: zod.string(),
+  handle: zod.string(),
+  avatarUrl: zod.string(),
+  subscriberCount: zod.number(),
+  channelAvgViews: zod.number(),
+  channelMedianViews: zod.number(),
+  totalVideosAnalyzed: zod.number(),
+  videos: zod.array(
+    zod.object({
+      videoId: zod.string(),
+      title: zod.string(),
+      thumbnailUrl: zod.string(),
+      publishedAt: zod.coerce.date(),
+      viewCount: zod.number(),
+      likeCount: zod.number().optional(),
+      commentCount: zod.number().optional(),
+      duration: zod.string().optional(),
+      outlierScore: zod
+        .number()
+        .describe(
+          "ratio of video views to channel median views (e.g. 3.5 = 350% of average)",
+        ),
+      status: zod
+        .string()
+        .describe("Viral | Overperforming | Normal | Underperforming"),
+      daysOld: zod.number(),
+      vph: zod.number().describe("Views per hour since published"),
+    }),
+  ),
+  topOutliers: zod.array(
+    zod.object({
+      videoId: zod.string(),
+      title: zod.string(),
+      thumbnailUrl: zod.string(),
+      viewCount: zod.number(),
+      outlierScore: zod.number(),
+      whyItWorked: zod.string(),
+      titlePattern: zod.string(),
+      keyInsight: zod.string(),
+    }),
+  ),
+  aiInsights: zod.object({
+    mainPattern: zod.string(),
+    suggestedTopics: zod.array(zod.string()),
+    titleFormulas: zod.array(zod.string()),
+    whatToAvoid: zod.string(),
+  }),
+  analyzedAt: zod.coerce.date(),
+});
+
+/**
  * @summary Find trending topics in a YouTube niche
  */
 export const FindTrendsBody = zod.object({

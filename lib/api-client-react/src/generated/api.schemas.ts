@@ -191,6 +191,61 @@ export interface TrendReport {
   analyzedAt: string;
 }
 
+export interface FindChannelOutliersBody {
+  channelUrl: string;
+}
+
+export interface OutlierVideoItem {
+  videoId: string;
+  title: string;
+  thumbnailUrl: string;
+  publishedAt: string;
+  viewCount: number;
+  likeCount?: number;
+  commentCount?: number;
+  duration?: string;
+  /** ratio of video views to channel median views (e.g. 3.5 = 350% of average) */
+  outlierScore: number;
+  /** Viral | Overperforming | Normal | Underperforming */
+  status: string;
+  daysOld: number;
+  /** Views per hour since published */
+  vph: number;
+}
+
+export interface OutlierInsight {
+  videoId: string;
+  title: string;
+  thumbnailUrl: string;
+  viewCount: number;
+  outlierScore: number;
+  whyItWorked: string;
+  titlePattern: string;
+  keyInsight: string;
+}
+
+export type ChannelOutlierReportAiInsights = {
+  mainPattern: string;
+  suggestedTopics: string[];
+  titleFormulas: string[];
+  whatToAvoid: string;
+};
+
+export interface ChannelOutlierReport {
+  channelId: string;
+  channelName: string;
+  handle: string;
+  avatarUrl: string;
+  subscriberCount: number;
+  channelAvgViews: number;
+  channelMedianViews: number;
+  totalVideosAnalyzed: number;
+  videos: OutlierVideoItem[];
+  topOutliers: OutlierInsight[];
+  aiInsights: ChannelOutlierReportAiInsights;
+  analyzedAt: string;
+}
+
 export interface AnalyzeChannelBody {
   /** YouTube channel URL, handle (@name), or channel ID */
   channelUrl: string;

@@ -20,8 +20,10 @@ import type {
   AnalyzeChannelBody,
   AnalyzeNicheBody,
   AnalyzeVideoBody,
+  ChannelOutlierReport,
   ChannelRoadmapReport,
   ErrorResponse,
+  FindChannelOutliersBody,
   FindTrendsBody,
   GenerateDescriptionBody,
   GenerateDescriptionResponse,
@@ -725,6 +727,92 @@ export const useAnalyzeVideo = <
   TContext
 > => {
   return useMutation(getAnalyzeVideoMutationOptions(options));
+};
+
+/**
+ * @summary Find outlier videos in a YouTube channel
+ */
+export const getFindChannelOutliersUrl = () => {
+  return `/api/channel/outliers`;
+};
+
+export const findChannelOutliers = async (
+  findChannelOutliersBody: FindChannelOutliersBody,
+  options?: RequestInit,
+): Promise<ChannelOutlierReport> => {
+  return customFetch<ChannelOutlierReport>(getFindChannelOutliersUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(findChannelOutliersBody),
+  });
+};
+
+export const getFindChannelOutliersMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof findChannelOutliers>>,
+    TError,
+    { data: BodyType<FindChannelOutliersBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof findChannelOutliers>>,
+  TError,
+  { data: BodyType<FindChannelOutliersBody> },
+  TContext
+> => {
+  const mutationKey = ["findChannelOutliers"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof findChannelOutliers>>,
+    { data: BodyType<FindChannelOutliersBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return findChannelOutliers(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type FindChannelOutliersMutationResult = NonNullable<
+  Awaited<ReturnType<typeof findChannelOutliers>>
+>;
+export type FindChannelOutliersMutationBody = BodyType<FindChannelOutliersBody>;
+export type FindChannelOutliersMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Find outlier videos in a YouTube channel
+ */
+export const useFindChannelOutliers = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof findChannelOutliers>>,
+    TError,
+    { data: BodyType<FindChannelOutliersBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof findChannelOutliers>>,
+  TError,
+  { data: BodyType<FindChannelOutliersBody> },
+  TContext
+> => {
+  return useMutation(getFindChannelOutliersMutationOptions(options));
 };
 
 /**

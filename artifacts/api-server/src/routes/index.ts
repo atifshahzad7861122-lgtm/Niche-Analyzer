@@ -6,6 +6,7 @@ import keywordRouter from "./keyword";
 import toolsRouter from "./tools";
 import videoRouter from "./video";
 import trendsRouter from "./trends";
+import outliersRouter from "./outliers";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(keywordRouter);
 router.use(toolsRouter);
 router.use(videoRouter);
 router.use(trendsRouter);
+router.use(outliersRouter);
 
 export default router;
