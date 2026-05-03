@@ -5,7 +5,7 @@ import {
   AnalyzeNicheResponse,
   GetRecentVideosResponse,
 } from "@workspace/api-zod";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { ai } from "@workspace/integrations-gemini-ai";
 
 const router: IRouter = Router();
 
@@ -275,16 +275,7 @@ router.post("/niche/analyze", async (req, res) => {
     };
 
     // 5. Use AI to generate the full analysis
-    let aiResponse;
-    try {
-      aiResponse = await openai.chat.completions.create({
-        model: "gpt-5.4",
-        max_completion_tokens: 8192,
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "system",
-            content: `You are a senior YouTube channel strategy analyst with deep expertise in content market research, audience psychology, and monetization strategy. You have analyzed thousands of YouTube niches and know exactly what separates successful creators from those who struggle.
+    const systemPrompt = `You are a senior YouTube channel strategy analyst with deep expertise in content market research, audience psychology, and monetization strategy. You have analyzed thousands of YouTube niches and know exactly what separates successful creators from those who struggle.
 
 Your task: analyze real YouTube API data and produce a deeply insightful, specific, and actionable channel strategy report. Every insight must be grounded in the actual numbers provided — never be generic. This report is for educational and commercial research purposes.
 
@@ -294,11 +285,9 @@ Rules:
 - Title patterns must reflect real patterns seen in the provided video titles list
 - Thumbnail analysis must be specific to this niche's visual conventions
 - Action plan steps must be ordered by priority and include specific tactics
-- Respond with a single valid JSON object only`,
-          },
-          {
-            role: "user",
-            content: `Analyze this YouTube niche for a content creator: "${keyword}"
+- Respond with a single valid JSON object only`;
+
+    const userPrompt = `Analyze this YouTube niche for a content creator: "${keyword}"
 
 === REAL DATA FROM YOUTUBE API ===
 ${JSON.stringify(contextSummary, null, 2)}
@@ -340,24 +329,19 @@ Respond with this exact JSON structure:
   "finalVerdict": "",
   "actionPlan": ["", "", "", "", "", ""],
   "analyzedAt": "${new Date().toISOString()}"
-}`,
-          },
-        ],
+}`;
+
+    let rawContent: string;
+    try {
+      const geminiResponse = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: [{ role: "user", parts: [{ text: systemPrompt + "\n\n" + userPrompt }] }],
+        config: { responseMimeType: "application/json", maxOutputTokens: 8192 },
       });
+      rawContent = geminiResponse.text ?? "{}";
     } catch (aiErr) {
-      const msg = aiErr instanceof Error ? aiErr.message : String(aiErr);
-      const isContentFilter = msg.includes("content management policy") || msg.includes("content_filter") || (aiErr as { status?: number })?.status === 400;
-      if (isContentFilter) {
-        res.status(422).json({
-          error: "content_filtered",
-          message: `This keyword was flagged by the AI content filter. Try rephrasing your search (e.g. add "YouTube channel" or "video ideas" after your keyword).`,
-        });
-        return;
-      }
       throw aiErr;
     }
-
-    const rawContent = aiResponse.choices[0]?.message?.content ?? "{}";
     let parsedAI: Record<string, unknown>;
     try {
       parsedAI = JSON.parse(rawContent);
